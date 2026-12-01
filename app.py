@@ -38,7 +38,7 @@ from urllib.parse import urlparse
 from rise.brand import avatar, badge, brand_logo, image_page, style_for
 from rise.sponsors import INDICATORS as SPONSOR_INDICATORS, MAX_SCORE as SPONSOR_MAX, find_sponsors, reason as sponsor_reason
 from rise.pageviews import (load_titles as load_wiki_titles, save_contact as save_wiki_contact,
-                            start_background_update as start_views_update, start_images_update,
+                            fetch_images_in_browser, start_background_update as start_views_update, start_images_update,
                             take_ready_flag as views_ready, update_pageviews)
 from rise.planner import GOALS, build_plan
 from rise import reports
@@ -490,6 +490,14 @@ def apply_filters(df: pd.DataFrame, table: str, f: dict, teams: pd.DataFrame,
 ensure_db()
 data = all_tables()
 teams_df = data["teams"]
+
+# ---- the shared web page looks up team and athlete pictures once per visit
+if IS_WEB and not (DATA_DIR / "images.csv").exists() and not st.session_state.get("_img_tried"):
+    st.session_state["_img_tried"] = True
+    try:
+        fetch_images_in_browser()
+    except Exception:  # noqa: BLE001  (no pictures: initials and colour badges are shown instead)
+        pass
 
 # ---- check the news feeds automatically: when RISE starts, then at most every 3 hours
 if not IS_WEB and news_is_stale(3) and not st.session_state.get("_auto_news_tried"):

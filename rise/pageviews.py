@@ -258,3 +258,40 @@ def start_images_update(min_hours_between_tries: float = 1) -> bool:
     _img_worker = threading.Thread(target=run, daemon=True)
     _img_worker.start()
     return True
+
+
+def _image_query(names: list) -> dict:
+    return {"action": "query", "format": "json", "prop": "pageimages|info", "inprop": "url", "piprop": "thumbnail",
+            "pithumbsize": "320", "pilimit": "50", "pilicense": "any", "redirects": "1", "titles": "|".join(names)}
+
+
+def _read_image_reply(query: dict, by_title: dict, have: dict) -> None:
+    back = {n["to"]: n["from"] for n in query.get("normalized", [])}
+    back.update({n["to"]: back.get(n["from"], n["from"]) for n in query.get("redirects", [])})
+    for pg in query.get("pages", {}).values():
+        ent = by_title.get(back.get(pg.get("title"), pg.get("title")))
+        if ent:
+            have[ent] = {"entity": ent, "image_url": (pg.get("thumbnail") or {}).get("source", ""),
+                         "page_url": pg.get("fullurl", ""), "credit": "Wikipedia / Wikimedia Commons"}
+
+
+def fetch_images_in_browser() -> int:
+    """The shared web page asks Wikipedia for the picture links itself, from the visitor's browser. Returns how many it got."""
+    import json
+    from urllib.parse import urlencode
+
+    from pyodide.http import open_url      # only exists when running inside a web page
+
+    titles = load_titles()
+    by_title = {t["article_title"].strip(): t["entity"].strip() for t in titles}
+    names, have = list(by_title), {}
+    for i in range(0, len(names), 40):
+        q = _image_query(names[i:i + 40])
+        q["origin"] = "*"                   # lets a web page read Wikipedia's reply
+        _read_image_reply(json.loads(open_url("https://en.wikipedia.org/w/api.php?" + urlencode(q)).read()).get("query", {}), by_title, have)
+    if have:
+        with IMAGES_CSV.open("w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=["entity", "image_url", "page_url", "credit"])
+            w.writeheader()
+            w.writerows(have.values())
+    return sum(1 for v in have.values() if v["image_url"])
