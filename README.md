@@ -253,3 +253,7 @@ News cards show the picture a feed supplies with each item. When a feed supplies
 ## This round
 
 Deals pages say they cover brand and sponsorship deals, not investments. Price checker and Activation results are off the menu (the code is still there). The planner has a Trends tab (`data/trends.csv`) and a Measurement tool. Brand fit shows 0 to 100 score bars. Who to follow is now Influencers. One-page reports open as dashboards.
+
+## Shared web page
+
+`index.html` runs RISE in a visitor's browser (no server), for sharing a link. It is view-only: the Data section and the Reload button are hidden, and it shows the data in this repository as of the last push. With GitHub Pages switched on for this repository (Settings > Pages > Deploy from a branch > main, / root) the address is `https://thevc3477.github.io/rise-terminal/`. The empty `.nojekyll` file is needed so GitHub serves `rise/__init__.py`.

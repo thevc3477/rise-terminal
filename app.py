@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -47,6 +48,9 @@ from rise.tables import EXPANSION_STATUSES, INDUSTRIES, LABELS, NEWS_CATEGORIES,
 LABEL_BADGE = {"Confirmed": "✅ Confirmed", "Reported": "📰 Reported", "ESTIMATE": "⚠️ ESTIMATE"}
 DISCLAIMER = ("Internal prototype. For information only. Not financial, investment, or legal advice. "
               "Every number links to its source; labels show how solid it is.")
+
+# True when RISE runs inside a web page (the shared demo link) instead of on a computer.
+IS_WEB = sys.platform == "emscripten"
 
 st.set_page_config(page_title="RISE", layout="wide", initial_sidebar_state="collapsed")
 
@@ -488,7 +492,7 @@ data = all_tables()
 teams_df = data["teams"]
 
 # ---- check the news feeds automatically: when RISE starts, then at most every 3 hours
-if news_is_stale(3) and not st.session_state.get("_auto_news_tried"):
+if not IS_WEB and news_is_stale(3) and not st.session_state.get("_auto_news_tried"):
     st.session_state["_auto_news_tried"] = True
     with st.spinner("Checking for new headlines..."):
         try:
@@ -702,8 +706,10 @@ NAV = {
     "Campaign tools": ["Planner", "Find sponsors", "Campaign results", "Brand fit", "Who to follow", "Reports"],
     "Data": ["Add or edit data", "Install update", "Sources", "Data checks"],
 }
+if IS_WEB:      # the shared web page is view-only: no data editing or update tools
+    NAV.pop("Data")
 MENU = {"": ["Home", "News", "Ask RISE"], "Explore": ["Teams", "Athletes", "Owners & value", "Deals"],
-        "Plan": ["Campaign tools"], "Admin": ["Data"]}
+        "Plan": ["Campaign tools"], "Admin": ["Data"] if not IS_WEB else []}
 SECTION_OF = {n: sec for sec, names in NAV.items() for n in names}
 TAB_LABEL = {"Who to follow": "Influencers", "Teams": "All teams", "Athletes": "All athletes", "Deals": "Team and league deals", "Planner": "Activation planner",
              "Activation": "Activation results", "Reports": "One-page reports", "Industries": "By industry"}
@@ -820,7 +826,7 @@ with tb3.popover("Filters", use_container_width=True):
     examples = st.checkbox("Show EXAMPLE rows", value=True)
     st.checkbox("Show every column in tables", key="show_all_columns", help="Adds ids and dates back to the tables.")
     st.caption("✅ Confirmed · 📰 Reported · ⚠️ ESTIMATE")
-if tb4.button("Reload", width="stretch", help="Rebuild from the CSV files in the data folder"):
+if not IS_WEB and tb4.button("Reload", width="stretch", help="Rebuild from the CSV files in the data folder"):
     _report = load_all()
     read_table.clear()
     st.toast("Reloaded. No rejected rows." if _report.ok else
@@ -1399,6 +1405,8 @@ def _ticker(label: str, items: list, seconds: int) -> str:
 def _live_strips() -> None:
     """Tickers for the home page. Re-reads the data every 2 minutes and checks the news feeds every 15."""
     try:
+        if IS_WEB:
+            raise RuntimeError("the web page shows the data it was published with")
         with sqlite3.connect(DB_PATH) as conn:
             _tn = pd.read_sql_query("SELECT name FROM teams", conn)["name"].tolist()
             _an = pd.read_sql_query("SELECT name FROM athletes", conn)["name"].tolist()
@@ -1438,6 +1446,9 @@ def _live_strips() -> None:
     st.markdown(_ticker("MARKET", market, max(40, 5 * len(market))) + _ticker("NEWS", headlines, max(60, 9 * len(headlines))),
                 unsafe_allow_html=True)
     checked = news_last_fetch()
+    if IS_WEB:
+        st.caption("Shared demo: showing the data it was published with. Hover over a strip to pause it.")
+        return
     st.caption(f"Live. News feeds last checked at {checked.strftime('%H:%M') if checked else 'not yet'}, and again every 5 minutes while this page is open. "
                "Fan views are fetched automatically each day, because Wikipedia publishes one count per day. Team values change when "
                "Sportico or Forbes publish. Hover over a strip to pause it.")

@@ -1,0 +1,14 @@
+# local-only files: never share these
+.rise_x_key
+rise.db
+backups/
+staging/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/_*.txt
+data/_*.flag
+data/rejects*.csv
+rise_update_*.zip
+rise_code_fix.zip
+logos/
