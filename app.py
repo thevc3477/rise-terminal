@@ -699,6 +699,13 @@ a.rise-news:hover {border-color: #e2b354;}
 .st-key-subnav label[data-baseweb="radio"]:hover {border-color: #e2b354;}
 .st-key-subnav label[data-baseweb="radio"]:has(input:checked) {background: #e2b354; border-color: #e2b354;}
 .st-key-subnav label[data-baseweb="radio"]:has(input:checked) p {color: #2b3750;}
+/* the same tabs in newer Streamlit, which builds radio buttons differently */
+.st-key-subnav label[data-testid="stRadioOption"] {padding: .4rem 1rem; margin: 0; border-radius: 999px; background: #445478; border: 1px solid #5a6c93; cursor: pointer;}
+.st-key-subnav label[data-testid="stRadioOption"] > div > div:first-child:not([data-testid]) {display: none;}
+.st-key-subnav label[data-testid="stRadioOption"] p {color: #dfe3ea; font-weight: 600; font-size: .9rem;}
+.st-key-subnav label[data-testid="stRadioOption"]:hover {border-color: #e2b354;}
+.st-key-subnav label[data-testid="stRadioOption"]:has(input:checked) {background: #e2b354; border-color: #e2b354;}
+.st-key-subnav label[data-testid="stRadioOption"]:has(input:checked) p {color: #2b3750;}
 </style>
 """, unsafe_allow_html=True)
 
