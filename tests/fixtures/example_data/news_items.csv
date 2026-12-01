@@ -1,0 +1,4 @@
+id,date,headline,category,entity_type,entity,summary,as_of_date,source_url,source_date,label,note
+EX-N1,2026-01-15,Example Bank Co signs jersey patch deal with Example City Comets,deal,team,Example City Comets,Three-year jersey patch deal announced,2026-01-15,https://example.com/press/comets-sponsor,2026-01-15,Confirmed,EXAMPLE row - fictional news
+EX-N2,2026-02-01,Placeholder City group reported to be preparing expansion bid,expansion,city,Placeholder City,Bid reported by one outlet; not confirmed,2026-02-01,https://example.com/news/placeholder-bid,2026-02-01,Reported,EXAMPLE row - fictional news
+EX-N3,2026-03-01,Example Player A signs shoe deal with Example Sneaker Co,athlete,athlete,Example Player A,Shoe deal reported with a value,2026-03-01,https://example.com/news/player-a-shoes,2026-03-01,Reported,EXAMPLE row - fictional news

@@ -1,0 +1,3 @@
+id,name,city,date,type,venue,as_of_date,source_url,source_date,label,note
+EX-E1,Example Comets home game,Example City,2027-06-05,WNBA game,Example Arena,2026-01-01,https://example.com/press/comets-schedule,2026-01-01,Confirmed,EXAMPLE row - fictional event
+EX-E2,Example City Summer Festival,Example City,2027-07-12,festival,,2026-01-01,https://example.com/news/summer-fest,2026-01-01,Reported,EXAMPLE row - fictional event; venue not announced so left blank

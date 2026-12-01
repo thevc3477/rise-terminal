@@ -1,0 +1,23 @@
+name,url,scope,enabled,note
+NBA/WNBA press releases,https://pr.nba.com/feed/,general,yes,Official league press releases
+Front Office Sports,https://frontofficesports.com/feed/,general,yes,Sports business
+Sportico,https://www.sportico.com/feed/,general,yes,Sports business
+SportsPro,https://www.sportspromedia.com/feed/,general,yes,Sports business
+Forbes SportsMoney,https://www.forbes.com/sportsmoney/feed/,general,yes,Sports business
+Boardroom,https://boardroom.tv/feed/,general,yes,Athlete business and brands
+Sports Media Watch,https://www.sportsmediawatch.com/feed/,general,yes,TV ratings and media deals
+Awful Announcing,https://awfulannouncing.com/feed,general,yes,Sports media
+Just Women's Sports,https://justwomenssports.com/feed/,general,yes,Women's sports news
+The Next,https://www.thenexthoops.com/feed/,general,yes,Women's basketball
+The IX,https://www.theixsports.com/feed/,general,yes,Women's sports
+Her Hoop Stats,https://herhoopstats.substack.com/feed,general,yes,Women's basketball
+Swish Appeal,https://www.swishappeal.com/rss/index.xml,general,yes,Women's basketball
+On3 NIL,https://www.on3.com/nil/feed/,general,yes,NIL and athlete deals
+Yardbarker WNBA,https://www.yardbarker.com/rss/sport/wnba,general,yes,General sports
+The Athletic WNBA,https://www.nytimes.com/athletic/rss/wnba/,wnba,yes,WNBA section feed
+Yahoo Sports WNBA,https://sports.yahoo.com/wnba/rss/,wnba,yes,WNBA section feed
+CBS Sports WNBA,https://www.cbssports.com/rss/headlines/wnba/,wnba,yes,WNBA section feed
+NBC Sports WNBA,https://www.nbcsports.com/wnba.rss,wnba,yes,WNBA section feed
+Fox Sports WNBA,https://api.foxsports.com/v2/content/optimized-rss?partnerKey=MB0Wehpmuj2lUhuRhQaafhBjAJqaPU244mlTDK1i&size=30&tags=fs/wnba,wnba,yes,WNBA section feed
+Google News: WNBA business,https://news.google.com/rss/search?q=WNBA+(sponsorship+OR+valuation+OR+expansion+OR+ownership+OR+%22media+rights%22)&hl=en-US&gl=US&ceid=US:en,wnba,optional,Broad search across many outlets. Google's feed terms are for personal use so it is off unless you tick the box
+Google News: WNBA,https://news.google.com/rss/search?q=WNBA&hl=en-US&gl=US&ceid=US:en,wnba,optional,Broad search across many outlets. Off unless you tick the box

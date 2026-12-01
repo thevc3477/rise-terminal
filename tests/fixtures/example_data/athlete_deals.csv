@@ -1,0 +1,4 @@
+id,athlete_id,brand,industry,deal_type,value_usd,start_date,as_of_date,source_url,source_date,label,note
+EX-AD1,EX-P1,Example Skincare Co,beauty,Endorsement,,2026-02-01,2026-02-01,https://example.com/press/player-a-skincare,2026-02-01,Confirmed,EXAMPLE row - value not disclosed so value_usd stays blank
+EX-AD2,EX-P1,Example Sneaker Co,fashion,Shoe deal,150000,2026-03-01,2026-03-01,https://example.com/news/player-a-shoes,2026-03-01,Reported,EXAMPLE row - fictional value
+EX-AD3,EX-P2,Example Bank Co,finance,Social campaign,,2026-04-01,2026-04-01,https://example.com/press/player-b-bank,2026-04-01,Confirmed,EXAMPLE row - value not disclosed

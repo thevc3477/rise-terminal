@@ -1,0 +1,3 @@
+id,name,team_id,position,salary_usd,social_followers,as_of_date,source_url,source_date,label,note
+EX-P1,Example Player A,EX-T1,Guard,,250000,2026-01-01,https://example.com/press/player-a,2026-01-01,Confirmed,EXAMPLE row - fictional athlete; salary left blank (no reported figure)
+EX-P2,Example Player B,EX-T1,Forward,90000,40000,2026-01-01,https://example.com/news/player-b-contract,2026-01-01,Reported,EXAMPLE row - fictional athlete; salary only because label is Reported

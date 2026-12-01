@@ -1,0 +1,136 @@
+id,athlete_id,city,tie_type,as_of_date,source_url,source_date,label,note
+CT-0001,P-AJA-WILSON,Hopkins,hometown,2026-11-24,https://gamecocksonline.com/sports/wbball/roster/season/2014-15/player/aja-wilson/,,Confirmed,South Carolina
+CT-0002,P-AJA-WILSON,Columbia,college,2026-11-24,https://gamecocksonline.com/sports/wbball/roster/season/2014-15/player/aja-wilson/,,Confirmed,"University of South Carolina (Columbia, South Carolina)"
+CT-0003,P-AJA-WILSON,Las Vegas,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Las Vegas Aces; per CBS Sports 2026 opening-day rosters
+CT-0004,P-CAITLIN-CLARK,West Des Moines,hometown,2026-11-24,https://hawkeyesports.com/sports/wbball/roster/season/2023-24/player/caitlin-clark,,Confirmed,Iowa
+CT-0005,P-CAITLIN-CLARK,Iowa City,college,2026-11-24,https://hawkeyesports.com/sports/wbball/roster/season/2023-24/player/caitlin-clark,,Confirmed,"University of Iowa (Iowa City, Iowa)"
+CT-0006,P-CAITLIN-CLARK,Indianapolis,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Indiana Fever; per CBS Sports 2026 opening-day rosters
+CT-0007,P-ANGEL-REESE,Baltimore,hometown,2026-11-24,https://lsusports.net/sports/wbball/roster/season/2023-24/player/angel-reese,,Confirmed,"Maryland; LSU roster lists Baltimore, other sources (Team USA, Britannica) say Randallstown, Md."
+CT-0008,P-ANGEL-REESE,Baton Rouge,college,2026-11-24,https://lsusports.net/sports/wbball/roster/season/2023-24/player/angel-reese,,Confirmed,"LSU (Baton Rouge, Louisiana); began college at Maryland"
+CT-0009,P-ANGEL-REESE,Atlanta,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,"Atlanta Dream; home arena is in College Park, Georgia; per CBS Sports 2026 opening-day rosters"
+CT-0010,P-ANGEL-REESE,Chicago,past team,2026-11-24,https://www.cbssports.com/wnba/news/2026-wnba-free-agency-tracker,2026-05-04,Reported,Chicago Sky 2024-2025; traded to Atlanta April 2026
+CT-0011,P-PAIGE-BUECKERS,Hopkins,hometown,2026-11-24,https://uconnhuskies.com/sports/basketball/roster/bueckers-paige/11077,,Confirmed,Minnesota
+CT-0012,P-PAIGE-BUECKERS,Storrs,college,2026-11-24,https://uconnhuskies.com/sports/basketball/roster/bueckers-paige/11077,,Confirmed,"UConn (Storrs, Connecticut)"
+CT-0013,P-PAIGE-BUECKERS,Arlington,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Dallas Wings; per CBS Sports 2026 opening-day rosters
+CT-0014,P-BREANNA-STEWART,North Syracuse,hometown,2026-11-24,https://uconnhuskies.com/roster.aspx?rp_id=5603,,Confirmed,New York
+CT-0015,P-BREANNA-STEWART,Storrs,college,2026-11-24,https://uconnhuskies.com/roster.aspx?rp_id=5603,,Confirmed,"UConn (Storrs, Connecticut)"
+CT-0016,P-BREANNA-STEWART,Brooklyn,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,New York Liberty; per CBS Sports 2026 opening-day rosters
+CT-0017,P-SABRINA-IONESCU,Walnut Creek,hometown,2026-11-24,https://goducks.com/roster.aspx?rp_id=5948,,Confirmed,California
+CT-0018,P-SABRINA-IONESCU,Eugene,college,2026-11-24,https://goducks.com/roster.aspx?rp_id=5948,,Confirmed,"University of Oregon (Eugene, Oregon)"
+CT-0019,P-SABRINA-IONESCU,Brooklyn,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,New York Liberty; per CBS Sports 2026 opening-day rosters
+CT-0020,P-NAPHEESA-COLLIER,O'Fallon,hometown,2026-11-24,https://uconnhuskies.com/roster.aspx?rp_id=5562,,Confirmed,"Missouri; UConn roster lists O'Fallon, Mo.; some sources list Jefferson City"
+CT-0021,P-NAPHEESA-COLLIER,Storrs,college,2026-11-24,https://uconnhuskies.com/roster.aspx?rp_id=5562,,Confirmed,"UConn (Storrs, Connecticut)"
+CT-0022,P-NAPHEESA-COLLIER,Minneapolis,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Minnesota Lynx; per CBS Sports 2026 opening-day rosters
+CT-0023,P-KELSEY-PLUM,Poway,hometown,2026-11-24,https://gohuskies.com/roster.aspx?rp_id=3554,,Confirmed,California
+CT-0024,P-KELSEY-PLUM,Seattle,college,2026-11-24,https://gohuskies.com/roster.aspx?rp_id=3554,,Confirmed,"University of Washington (Seattle, Washington)"
+CT-0025,P-KELSEY-PLUM,Phoenix,current team,2026-11-24,https://www.nbcsports.com/wnba/news/2026-wnba-trade-deadline-winners-and-losers-kelsey-plum-dealt-to-the-mercury,2026-08-03,Reported,Phoenix Mercury; acquired by trade 2026-08-02
+CT-0026,P-KELSEY-PLUM,Los Angeles,past team,2026-11-24,https://www.nbcsports.com/wnba/news/2026-wnba-trade-deadline-winners-and-losers-kelsey-plum-dealt-to-the-mercury,2026-08-03,Reported,Los Angeles Sparks 2025 to Aug 2026; traded to Phoenix 2026-08-02
+CT-0027,P-JEWELL-LOYD,Lincolnwood,hometown,2026-11-24,https://fightingirish.com/roster/jewell-loyd/,,Confirmed,Illinois
+CT-0028,P-JEWELL-LOYD,South Bend,college,2026-11-24,https://fightingirish.com/roster/jewell-loyd/,,Confirmed,"Notre Dame (campus at Notre Dame, Indiana, adjacent to South Bend)"
+CT-0029,P-JEWELL-LOYD,Las Vegas,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Las Vegas Aces; per CBS Sports 2026 opening-day rosters
+CT-0030,P-ALIYAH-BOSTON,St. Thomas,hometown,2026-11-24,https://gamecocksonline.com/sports/wbball/roster/season/2020-21,,Confirmed,U.S. Virgin Islands
+CT-0031,P-ALIYAH-BOSTON,Columbia,college,2026-11-24,https://gamecocksonline.com/sports/wbball/roster/season/2020-21,,Confirmed,"University of South Carolina (Columbia, South Carolina)"
+CT-0032,P-ALIYAH-BOSTON,Indianapolis,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Indiana Fever; per CBS Sports 2026 opening-day rosters
+CT-0033,P-CAMERON-BRINK,Beaverton,hometown,2026-11-24,https://gostanford.com/sports/womens-basketball/roster/season/2021-22,,Confirmed,Oregon
+CT-0034,P-CAMERON-BRINK,Stanford,college,2026-11-24,https://gostanford.com/sports/womens-basketball/roster/season/2021-22,,Confirmed,"Stanford University (Stanford, California)"
+CT-0035,P-CAMERON-BRINK,Los Angeles,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Los Angeles Sparks; per CBS Sports 2026 opening-day rosters
+CT-0036,P-ALYSSA-THOMAS,Harrisburg,hometown,2026-11-24,https://umterps.com/roster.aspx?rp_id=4847,,Confirmed,Pennsylvania
+CT-0037,P-ALYSSA-THOMAS,College Park,college,2026-11-24,https://umterps.com/roster.aspx?rp_id=4847,,Confirmed,"University of Maryland (College Park, Maryland - not the Georgia College Park)"
+CT-0038,P-ALYSSA-THOMAS,Phoenix,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Phoenix Mercury; per CBS Sports 2026 opening-day rosters
+CT-0039,P-ARIKE-OGUNBOWALE,Milwaukee,hometown,2026-11-24,https://fightingirish.com/roster/arike-ogunbowale/,,Confirmed,Wisconsin
+CT-0040,P-ARIKE-OGUNBOWALE,South Bend,college,2026-11-24,https://fightingirish.com/roster/arike-ogunbowale/,,Confirmed,"Notre Dame (campus at Notre Dame, Indiana, adjacent to South Bend)"
+CT-0041,P-ARIKE-OGUNBOWALE,Arlington,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Dallas Wings; per CBS Sports 2026 opening-day rosters
+CT-0042,P-JACKIE-YOUNG,Princeton,hometown,2026-11-24,https://fightingirish.com/roster/jackie-young/,,Confirmed,Indiana
+CT-0043,P-JACKIE-YOUNG,South Bend,college,2026-11-24,https://fightingirish.com/roster/jackie-young/,,Confirmed,"Notre Dame (campus at Notre Dame, Indiana, adjacent to South Bend)"
+CT-0044,P-JACKIE-YOUNG,Las Vegas,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Las Vegas Aces; per CBS Sports 2026 opening-day rosters
+CT-0045,P-CHELSEA-GRAY,Stockton,hometown,2026-11-24,https://goduke.com/sports/2010/7/2/204964575,,Confirmed,"California; Duke release calls her a Stockton native, Team USA profile lists Hayward, Calif."
+CT-0046,P-CHELSEA-GRAY,Durham,college,2026-11-24,https://goduke.com/sports/2010/7/2/204964575,,Confirmed,"Duke University (Durham, North Carolina)"
+CT-0047,P-CHELSEA-GRAY,Las Vegas,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Las Vegas Aces; per CBS Sports 2026 opening-day rosters
+CT-0048,P-KAHLEAH-COPPER,Philadelphia,hometown,2026-11-24,https://scarletknights.com/roster.aspx?rp_id=1025,,Confirmed,Pennsylvania
+CT-0049,P-KAHLEAH-COPPER,Piscataway,college,2026-11-24,https://scarletknights.com/roster.aspx?rp_id=1025,,Confirmed,"Rutgers University (New Brunswick/Piscataway, New Jersey)"
+CT-0050,P-KAHLEAH-COPPER,Phoenix,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Phoenix Mercury; per CBS Sports 2026 opening-day rosters
+CT-0051,P-RHYNE-HOWARD,Cleveland,hometown,2026-11-24,https://on3.com/teams/kentucky-wildcats/news/rhyne-howard-gets-a-road-named-after-her-in-hometown-of-cleveland-tn,,Reported,Tennessee
+CT-0052,P-RHYNE-HOWARD,Lexington,college,2026-11-24,https://on3.com/teams/kentucky-wildcats/news/rhyne-howard-gets-a-road-named-after-her-in-hometown-of-cleveland-tn,,Reported,"University of Kentucky (Lexington, Kentucky)"
+CT-0053,P-RHYNE-HOWARD,Atlanta,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,"Atlanta Dream; home arena is in College Park, Georgia; per CBS Sports 2026 opening-day rosters"
+CT-0054,P-SATOU-SABALLY,Berlin,hometown,2026-11-24,https://goducks.com/sports/basketball/roster/sabally-satou/7409,,Confirmed,"Germany; Oregon roster lists Berlin, born in New York City per other sources"
+CT-0055,P-SATOU-SABALLY,Eugene,college,2026-11-24,https://goducks.com/sports/basketball/roster/sabally-satou/7409,,Confirmed,"University of Oregon (Eugene, Oregon)"
+CT-0056,P-SATOU-SABALLY,Brooklyn,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,New York Liberty; per CBS Sports 2026 opening-day rosters
+CT-0057,P-SATOU-SABALLY,Phoenix,past team,2026-11-24,https://www.cbssports.com/wnba/news/2026-wnba-free-agency-tracker,2026-05-04,Reported,Phoenix Mercury 2025; left for New York in 2026 free agency
+CT-0058,P-NNEKA-OGWUMIKE,Cypress,hometown,2026-11-24,https://gostanford.com/news/2013/4/17/208442111.aspx,,Confirmed,Texas; born in Tomball per other sources
+CT-0059,P-NNEKA-OGWUMIKE,Stanford,college,2026-11-24,https://gostanford.com/news/2013/4/17/208442111.aspx,,Confirmed,"Stanford University (Stanford, California)"
+CT-0060,P-NNEKA-OGWUMIKE,Los Angeles,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,"Los Angeles Sparks; final team, retired after 2026 season"
+CT-0061,P-NNEKA-OGWUMIKE,Seattle,past team,2026-11-24,https://www.cbssports.com/wnba/news/2026-wnba-free-agency-tracker,2026-05-04,Reported,Seattle Storm 2024-2025
+CT-0062,P-SKYLAR-DIGGINS,South Bend,hometown,2026-11-24,https://fightingirish.com/sports/wbball/roster/season/2012-13,,Confirmed,Indiana
+CT-0063,P-SKYLAR-DIGGINS,South Bend,college,2026-11-24,https://fightingirish.com/sports/wbball/roster/season/2012-13,,Confirmed,"Notre Dame (campus at Notre Dame, Indiana, adjacent to South Bend)"
+CT-0064,P-SKYLAR-DIGGINS,Chicago,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Chicago Sky; per CBS Sports 2026 opening-day rosters
+CT-0065,P-SKYLAR-DIGGINS,Seattle,past team,2026-11-24,https://www.cbssports.com/wnba/news/2026-wnba-free-agency-tracker,2026-05-04,Reported,Seattle Storm 2024-2025
+CT-0066,P-KAMILLA-CARDOSO,Montes Claros,hometown,2026-11-24,https://gamecocksonline.com/sports/wbball/roster/player/kamilla-cardoso/,,Confirmed,Brazil
+CT-0067,P-KAMILLA-CARDOSO,Columbia,college,2026-11-24,https://gamecocksonline.com/sports/wbball/roster/player/kamilla-cardoso/,,Confirmed,"University of South Carolina (Columbia, South Carolina); began college at Syracuse"
+CT-0068,P-KAMILLA-CARDOSO,Chicago,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Chicago Sky; per CBS Sports 2026 opening-day rosters
+CT-0069,P-RICKEA-JACKSON,Detroit,hometown,2026-11-24,https://utsports.com/sports/basketball/roster/jackson-rickea/17616,,Confirmed,Michigan
+CT-0070,P-RICKEA-JACKSON,Knoxville,college,2026-11-24,https://utsports.com/sports/basketball/roster/jackson-rickea/17616,,Confirmed,"University of Tennessee (Knoxville, Tennessee); began college at Mississippi State"
+CT-0071,P-RICKEA-JACKSON,Chicago,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Chicago Sky; per CBS Sports 2026 opening-day rosters
+CT-0072,P-RICKEA-JACKSON,Los Angeles,past team,2026-11-24,https://www.cbssports.com/wnba/news/2026-wnba-free-agency-tracker,2026-05-04,Reported,Los Angeles Sparks 2024-2025; traded to Chicago April 2026
+CT-0073,P-KELSEY-MITCHELL,Cincinnati,hometown,2026-11-24,https://basketball.realgm.com/player/Kelsey-Mitchell/Bio/3001380,,Reported,Ohio
+CT-0074,P-KELSEY-MITCHELL,Columbus,college,2026-11-24,https://www.wcpo.com/sports/college-sports/ohio-state-basketball-standout-kelsey-mitchell-selected-for-usa-basketball-womens-u23-national-team,,Reported,"Ohio State University (Columbus, Ohio)"
+CT-0075,P-KELSEY-MITCHELL,Indianapolis,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Indiana Fever; per CBS Sports 2026 opening-day rosters
+CT-0076,P-JONQUEL-JONES,Freeport,hometown,2026-11-24,https://www.theday.com/?p=71341,,Reported,Bahamas
+CT-0077,P-JONQUEL-JONES,Washington,college,2026-11-24,https://magazine.gwu.edu/node/636,,Confirmed,"George Washington University (Washington, D.C.)"
+CT-0078,P-JONQUEL-JONES,Brooklyn,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,New York Liberty; per CBS Sports 2026 opening-day rosters
+CT-0079,P-BRITTNEY-GRINER,Houston,hometown,2026-11-24,https://baylorbears.com/roster.aspx?rp_id=3307,,Confirmed,Texas
+CT-0080,P-BRITTNEY-GRINER,Waco,college,2026-11-24,https://baylorbears.com/roster.aspx?rp_id=3307,,Confirmed,"Baylor University (Waco, Texas)"
+CT-0081,P-BRITTNEY-GRINER,Uncasville,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Connecticut Sun; franchise approved to relocate to Houston for 2027; per CBS Sports 2026 opening-day rosters
+CT-0082,P-BRITTNEY-GRINER,Atlanta,past team,2026-11-24,https://www.cbssports.com/wnba/news/2026-wnba-free-agency-tracker,2026-05-04,Reported,Atlanta Dream 2025
+CT-0083,P-DEARICA-HAMBY,Marietta,hometown,2026-11-24,https://godeacs.com/roster.aspx?rp_id=3689,,Confirmed,Georgia
+CT-0084,P-DEARICA-HAMBY,Winston-Salem,college,2026-11-24,https://godeacs.com/roster.aspx?rp_id=3689,,Confirmed,"Wake Forest University (Winston-Salem, North Carolina)"
+CT-0085,P-DEARICA-HAMBY,Los Angeles,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Los Angeles Sparks; per CBS Sports 2026 opening-day rosters
+CT-0086,P-ALLISHA-GRAY,Sandersville,hometown,2026-11-24,https://gamecocksonline.com/sports/wbball/roster/season/2015-16/player/allisha-gray/,,Confirmed,Georgia
+CT-0087,P-ALLISHA-GRAY,Columbia,college,2026-11-24,https://gamecocksonline.com/sports/wbball/roster/season/2015-16/player/allisha-gray/,,Confirmed,"University of South Carolina (Columbia, South Carolina); began college at North Carolina"
+CT-0088,P-ALLISHA-GRAY,Atlanta,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,"Atlanta Dream; home arena is in College Park, Georgia; per CBS Sports 2026 opening-day rosters"
+CT-0089,P-SOPHIE-CUNNINGHAM,Columbia,hometown,2026-11-24,https://mutigers.com/roster.aspx?rp_id=5192,,Confirmed,Missouri
+CT-0090,P-SOPHIE-CUNNINGHAM,Columbia,college,2026-11-24,https://mutigers.com/roster.aspx?rp_id=5192,,Confirmed,"University of Missouri (Columbia, Missouri)"
+CT-0091,P-SOPHIE-CUNNINGHAM,Indianapolis,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Indiana Fever; per CBS Sports 2026 opening-day rosters
+CT-0092,P-LEXIE-HULL,Spokane,hometown,2026-11-24,https://gostanford.com/sports/womens-basketball/roster/season/2021-22,,Confirmed,Washington
+CT-0093,P-LEXIE-HULL,Stanford,college,2026-11-24,https://gostanford.com/sports/womens-basketball/roster/season/2021-22,,Confirmed,"Stanford University (Stanford, California)"
+CT-0094,P-LEXIE-HULL,Indianapolis,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Indiana Fever; per CBS Sports 2026 opening-day rosters
+CT-0095,P-HAILEY-VAN-LITH,Wenatchee,hometown,2026-11-24,https://gofrogs.com/sports/basketball/roster/van-lith-hailey/16493,,Confirmed,Washington
+CT-0096,P-HAILEY-VAN-LITH,Fort Worth,college,2026-11-24,https://gofrogs.com/sports/basketball/roster/van-lith-hailey/16493,,Confirmed,"TCU (Fort Worth, Texas); previously Louisville and LSU"
+CT-0097,P-HAILEY-VAN-LITH,Uncasville,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,"Connecticut Sun; franchise approved to relocate to Houston for 2027; most recent known team, status after Aug 2026 seven-day contract unconfirmed"
+CT-0098,P-HAILEY-VAN-LITH,Chicago,past team,2026-11-24,https://wtop.com/sports/2026/05/chicago-sky-waive-hailey-van-lith-and-sign-natasha-cloud/,2026-05-04,Reported,Chicago Sky 2025; waived 2026-05-04
+CT-0099,P-AZZI-FUDD,Arlington,hometown,2026-11-24,https://uconnhuskies.com/sports/basketball/roster/fudd-azzi/14968,,Confirmed,"Virginia (not Arlington, Texas)"
+CT-0100,P-AZZI-FUDD,Storrs,college,2026-11-24,https://uconnhuskies.com/sports/basketball/roster/fudd-azzi/14968,,Confirmed,"UConn (Storrs, Connecticut)"
+CT-0101,P-AZZI-FUDD,Arlington,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Dallas Wings; per CBS Sports 2026 opening-day rosters
+CT-0102,P-KIKI-IRIAFEN,Los Angeles,hometown,2026-11-24,https://usctrojans.com/sports/womens-basketball/roster/kiki-iriafen/16742,,Confirmed,California
+CT-0103,P-KIKI-IRIAFEN,Los Angeles,college,2026-11-24,https://usctrojans.com/sports/womens-basketball/roster/kiki-iriafen/16742,,Confirmed,"USC (Los Angeles, California); began college at Stanford"
+CT-0104,P-KIKI-IRIAFEN,Washington,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Washington Mystics; per CBS Sports 2026 opening-day rosters
+CT-0105,P-SONIA-CITRON,Eastchester,hometown,2026-11-24,https://fightingirish.com/roster/sonia-citron/,,Confirmed,New York
+CT-0106,P-SONIA-CITRON,South Bend,college,2026-11-24,https://fightingirish.com/roster/sonia-citron/,,Confirmed,"Notre Dame (campus at Notre Dame, Indiana, adjacent to South Bend)"
+CT-0107,P-SONIA-CITRON,Washington,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Washington Mystics; per CBS Sports 2026 opening-day rosters
+CT-0108,P-DOMINIQUE-MALONGA,Yaounde,hometown,2026-11-24,https://www.foxsports.com/articles/wnba/seattle-storm-banking-on-dominique-malonga-to-get-franchise-on-track,,Reported,"Cameroon; AP describes her as a Yaounde, Cameroon native; French national who grew up in France"
+CT-0109,P-DOMINIQUE-MALONGA,Seattle,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Seattle Storm; per CBS Sports 2026 opening-day rosters
+CT-0110,P-AALIYAH-EDWARDS,Kingston,hometown,2026-11-24,https://uconnhuskies.com/sports/basketball/roster/edwards-aaliyah/11079,,Confirmed,"Ontario, Canada"
+CT-0111,P-AALIYAH-EDWARDS,Storrs,college,2026-11-24,https://uconnhuskies.com/sports/basketball/roster/edwards-aaliyah/11079,,Confirmed,"UConn (Storrs, Connecticut)"
+CT-0112,P-AALIYAH-EDWARDS,Uncasville,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Connecticut Sun; franchise approved to relocate to Houston for 2027; per CBS Sports 2026 opening-day rosters
+CT-0113,P-AALIYAH-EDWARDS,Washington,past team,2026-11-24,https://www.si.com/wnba/washington-mystics-trade-aaliyah-edwards-connecticut-sun,,Reported,Washington Mystics 2024 to Aug 2025; traded to Connecticut 2025-08-07
+CT-0114,P-NATASHA-CLOUD,Broomall,hometown,2026-11-24,https://sjuhawks.com/news/2013/6/24/208881528.aspx,,Confirmed,Pennsylvania
+CT-0115,P-NATASHA-CLOUD,Philadelphia,college,2026-11-24,https://sjuhawks.com/news/2013/6/24/208881528.aspx,,Confirmed,"Saint Joseph's University (Philadelphia, Pennsylvania); began college at Maryland"
+CT-0116,P-NATASHA-CLOUD,Chicago,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Chicago Sky; per CBS Sports 2026 opening-day rosters
+CT-0117,P-NATASHA-CLOUD,Brooklyn,past team,2026-11-24,https://www.cbssports.com/wnba/news/2026-wnba-free-agency-tracker,2026-05-04,Reported,New York Liberty 2025
+CT-0118,P-COURTNEY-WILLIAMS,Folkston,hometown,2026-11-24,https://gousfbulls.com/roster.aspx?rp_id=5588,,Confirmed,Georgia
+CT-0119,P-COURTNEY-WILLIAMS,Tampa,college,2026-11-24,https://gousfbulls.com/roster.aspx?rp_id=5588,,Confirmed,"University of South Florida (Tampa, Florida)"
+CT-0120,P-COURTNEY-WILLIAMS,Minneapolis,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Minnesota Lynx; per CBS Sports 2026 opening-day rosters
+CT-0121,P-KAYLA-MCBRIDE,Erie,hometown,2026-11-24,https://fightingirish.com/sports/wbball/roster/season/2011-12,,Confirmed,Pennsylvania
+CT-0122,P-KAYLA-MCBRIDE,South Bend,college,2026-11-24,https://fightingirish.com/sports/wbball/roster/season/2011-12,,Confirmed,"Notre Dame (campus at Notre Dame, Indiana, adjacent to South Bend)"
+CT-0123,P-KAYLA-MCBRIDE,Minneapolis,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Minnesota Lynx; per CBS Sports 2026 opening-day rosters
+CT-0124,P-VERONICA-BURTON,Newton,hometown,2026-11-24,https://boston.com/sports/media/2026/02/03/steve-burton-super-bowl-week-daughter-veronica/?p1=hp_secondary,,Reported,Massachusetts; starred at Newton South High School
+CT-0125,P-VERONICA-BURTON,Evanston,college,2026-11-24,https://magazine.northwestern.edu/features/veronica-burton-wnba-basketball-most-improved-player-golden-state-valkyries-mist-unrivaled,,Confirmed,"Northwestern University (Evanston, Illinois)"
+CT-0126,P-VERONICA-BURTON,San Francisco,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Golden State Valkyries; per CBS Sports 2026 opening-day rosters
+CT-0127,P-OLIVIA-MILES,Phillipsburg,hometown,2026-11-24,https://gofrogs.com/sports/basketball/roster/miles-olivia/17502,,Confirmed,New Jersey
+CT-0128,P-OLIVIA-MILES,Fort Worth,college,2026-11-24,https://gofrogs.com/sports/basketball/roster/miles-olivia/17502,,Confirmed,"TCU (Fort Worth, Texas); previously Notre Dame"
+CT-0129,P-OLIVIA-MILES,Minneapolis,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Minnesota Lynx; per CBS Sports 2026 opening-day rosters
+CT-0130,P-LAUREN-BETTS,Centennial,hometown,2026-11-24,https://uclabruins.com/sports/womens-basketball/roster/lauren-betts/15253,,Confirmed,Colorado
+CT-0131,P-LAUREN-BETTS,Los Angeles,college,2026-11-24,https://uclabruins.com/sports/womens-basketball/roster/lauren-betts/15253,,Confirmed,"UCLA (Los Angeles, California); began college at Stanford"
+CT-0132,P-LAUREN-BETTS,Washington,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Washington Mystics; per CBS Sports 2026 opening-day rosters
+CT-0133,P-FLAUJAE-JOHNSON,Savannah,hometown,2026-11-24,https://lsusports.net/sports/wbball/roster/season/2022-23/player/flaujae-johnson,,Confirmed,Georgia
+CT-0134,P-FLAUJAE-JOHNSON,Baton Rouge,college,2026-11-24,https://lsusports.net/sports/wbball/roster/season/2022-23/player/flaujae-johnson,,Confirmed,"LSU (Baton Rouge, Louisiana)"
+CT-0135,P-FLAUJAE-JOHNSON,Seattle,current team,2026-11-24,https://www.cbssports.com/wnba/news/wnba-team-rosters-2026/,2026-05-08,Reported,Seattle Storm; per CBS Sports 2026 opening-day rosters

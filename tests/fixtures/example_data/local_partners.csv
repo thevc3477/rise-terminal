@@ -1,0 +1,4 @@
+id,name,city,type,focus_area,industry,contact_url,as_of_date,source_url,source_date,label,note
+EX-LP1,Example Girls Hoops Nonprofit,Example City,nonprofit,Youth sports access,,https://example.com/girls-hoops,2026-01-01,https://example.com/girls-hoops/about,2026-01-01,Confirmed,EXAMPLE row - fictional partner
+EX-LP2,Example Women-Owned Boutique,Example City,women-owned business,Local fashion retail,fashion,https://example.com/boutique,2026-01-01,https://example.com/news/boutique-profile,2026-01-01,Reported,EXAMPLE row - fictional partner
+EX-LP3,Example Local DJ Collective,Example City,DJ/talent,Live music at events,,,2026-01-01,https://example.com/news/dj-collective,2026-01-01,Reported,EXAMPLE row - fictional partner; no public website listed so contact_url is blank

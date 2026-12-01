@@ -1,0 +1,7 @@
+id,entity,metric,date,value,as_of_date,source_url,source_date,label,note
+EX-F1,Example City Comets,wikipedia_pageviews,2026-01-01,1200,2026-01-01,https://example.com/api/pageviews,2026-01-02,Confirmed,EXAMPLE row - fictional value
+EX-F2,Example City Comets,wikipedia_pageviews,2026-01-02,1500,2026-01-02,https://example.com/api/pageviews,2026-01-03,Confirmed,EXAMPLE row - fictional value
+EX-F3,Example City Comets,wikipedia_pageviews,2026-01-03,1350,2026-01-03,https://example.com/api/pageviews,2026-01-04,Confirmed,EXAMPLE row - fictional value
+EX-F4,Example Player A,wikipedia_pageviews,2026-01-01,800,2026-01-01,https://example.com/api/pageviews-player-a,2026-01-04,Confirmed,EXAMPLE row - fictional value
+EX-F5,Example Player A,wikipedia_pageviews,2026-01-02,950,2026-01-02,https://example.com/api/pageviews-player-a,2026-01-04,Confirmed,EXAMPLE row - fictional value
+EX-F6,Example Player A,wikipedia_pageviews,2026-01-03,900,2026-01-03,https://example.com/api/pageviews-player-a,2026-01-04,Confirmed,EXAMPLE row - fictional value

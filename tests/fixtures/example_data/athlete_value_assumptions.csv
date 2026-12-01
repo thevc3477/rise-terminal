@@ -1,0 +1,4 @@
+key,low,high,unit,is_placeholder,note
+usd_per_follower,0.02,0.10,USD per social follower per year,yes,PLACEHOLDER - not researched; replace with your own sourced assumption and set is_placeholder to no
+usd_per_pageview,0.50,2.00,USD per Wikipedia pageview,yes,PLACEHOLDER - not researched; replace with your own sourced assumption and set is_placeholder to no
+usd_per_undisclosed_deal,5000,50000,USD per athlete deal with undisclosed value,yes,PLACEHOLDER - not researched; replace with your own sourced assumption and set is_placeholder to no

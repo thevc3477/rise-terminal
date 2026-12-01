@@ -1,0 +1,3 @@
+id,city,league,status,team_id,team_name,ownership_group,expansion_fee_usd,announced_date,target_season,arena,as_of_date,source_url,source_date,label,note
+EX-X1,Sample Town,WNBA,awarded,EX-T2,Sample Town Stars,Sample Investor Group,100000000,2026-01-01,2027,,2026-01-01,https://example.com/press/stars-expansion,2026-01-01,Confirmed,EXAMPLE row - fictional; arena not announced so left blank
+EX-X2,Placeholder City,WNBA,bidding,,,Placeholder Bid Group,,,,,2026-02-01,https://example.com/news/placeholder-bid,2026-02-01,Reported,EXAMPLE row - fictional bid; fee and season unknown so left blank

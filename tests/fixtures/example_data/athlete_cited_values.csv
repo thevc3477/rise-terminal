@@ -1,0 +1,2 @@
+id,athlete_id,outlet,metric,value_usd,as_of_date,source_url,source_date,label,note
+EX-CV1,EX-P1,Example Sports Business News,endorsement earnings (annual),400000,2026-05-01,https://example.com/news/player-a-earnings,2026-05-01,Reported,EXAMPLE row - fictional figure

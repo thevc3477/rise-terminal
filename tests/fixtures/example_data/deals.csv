@@ -1,0 +1,3 @@
+id,team_id,league,partner,industry,category,deal_type,value_usd,start_date,term,as_of_date,source_url,source_date,label,note
+EX-D1,EX-T1,,Example Bank Co,finance,Financial services,Jersey patch,5000000,2026-01-15,3 years,2026-01-15,https://example.com/press/comets-sponsor,2026-01-15,Confirmed,EXAMPLE row - fictional deal
+EX-D2,,WNBA,Example Streaming Co,tech,Media,Media rights,,2026-03-01,Undisclosed,2026-03-01,https://example.com/news/league-media,2026-03-01,Reported,EXAMPLE row - value not disclosed so value_usd stays blank

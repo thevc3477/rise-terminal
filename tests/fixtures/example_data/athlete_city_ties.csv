@@ -1,0 +1,4 @@
+id,athlete_id,city,tie_type,as_of_date,source_url,source_date,label,note
+EX-CT1,EX-P1,Example City,hometown,2026-01-01,https://example.com/press/player-a-bio,2026-01-01,Confirmed,EXAMPLE row - fictional tie
+EX-CT2,EX-P2,Example City,current team,2026-01-01,https://example.com/press/player-b-roster,2026-01-01,Confirmed,EXAMPLE row - fictional tie
+EX-CT3,EX-P2,Sample Town,college,2026-01-01,https://example.com/news/player-b-college,2026-01-01,Reported,EXAMPLE row - fictional tie

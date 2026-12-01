@@ -1,0 +1,4 @@
+id,team_id,outlet,year,value_usd,as_of_date,source_url,source_date,label,note
+EX-V1,EX-T1,Sportico,2025,300000000,2025-10-01,https://example.com/news/valuations,2025-10-01,Reported,EXAMPLE row - fictional value
+EX-V2,EX-T1,Forbes,2025,260000000,2025-09-15,https://example.com/news/valuations-2,2025-09-15,Reported,EXAMPLE row - fictional value
+EX-V3,EX-T2,Sportico,2025,,2025-10-01,https://example.com/news/valuations,2025-10-01,Reported,EXAMPLE row - not published so value_usd stays blank

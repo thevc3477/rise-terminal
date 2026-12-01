@@ -1,0 +1,4 @@
+id,team_id,owner_or_group,role,stake_note,other_holdings,as_of_date,source_url,source_date,label,note
+EX-O1,EX-T1,Example Holdings LLC,Principal owner,Majority stake (example),Example Men's League: Example City Rockets; Example Soccer League: Example City FC,2026-01-01,https://example.com/press/comets-owner,2026-01-01,Confirmed,EXAMPLE row - fictional owner
+EX-O2,EX-T2,Sample Investor Group,Ownership group,Stake size not disclosed,,2026-01-01,https://example.com/news/stars-group,2026-01-01,Reported,EXAMPLE row - fictional owner
+EX-O3,EX-T2,Example Holdings LLC,Minority investor,Stake size not disclosed,Example Men's League: Example City Rockets,2026-01-01,https://example.com/news/stars-investors,2026-01-01,Reported,EXAMPLE row - fictional; shows one owner linked to two teams
