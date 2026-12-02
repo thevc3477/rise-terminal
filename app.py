@@ -17,7 +17,7 @@ import streamlit as st
 
 import csv
 
-from rise.load import DATA_DIR, DB_PATH, REJECTS_PATH, load_all
+from rise.load import DATA_DIR, DB_PATH, REJECTS_PATH, db_is_stale, load_all, missing_from_db
 from rise.updater import install_update, plan_update
 from rise.validate import validate_row
 from rise.ask import answer as ask_rise
@@ -98,8 +98,16 @@ for _name in ("altair_chart", "graphviz_chart", "dataframe", "data_editor", "but
 
 # ---------------------------------------------------------------- data access
 def ensure_db() -> None:
-    if not Path(DB_PATH).exists():
+    """Rebuild the app's database whenever it is missing, incomplete, or older than the data files or the schema.
+    This is what keeps the app in step after an update or the daily refresh, with no manual reload."""
+    if db_is_stale():
         load_all()
+        read_table.clear()
+        gaps = missing_from_db()
+        if gaps:
+            st.error("RISE could not build its database. Missing: " + ", ".join(gaps[:8])
+                     + ". Run: python scripts/load_data.py and send the output.")
+            st.stop()
 
 
 @st.cache_data(show_spinner=False)

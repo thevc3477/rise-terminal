@@ -73,6 +73,36 @@ def _read_csv(table: Table, data_dir: Path, report: LoadReport) -> list[tuple[in
         return rows
 
 
+def missing_from_db(db_path: Path = DB_PATH) -> list[str]:
+    """Tables or columns the code expects that this database file does not have (empty list = complete)."""
+    if not Path(db_path).exists():
+        return ["the database file"]
+    gaps = []
+    with sqlite3.connect(db_path) as conn:
+        for name, table in TABLES.items():
+            cols = {r[1] for r in conn.execute(f"PRAGMA table_info({name})")}
+            if not cols:
+                gaps.append(name)
+            else:
+                gaps += [f"{name}.{c}" for c in table.all_columns if c not in cols]
+    return gaps
+
+
+def db_is_stale(data_dir: Path = DATA_DIR, db_path: Path = DB_PATH) -> bool:
+    """True when the app's database must be rebuilt: it is missing, lacks a table or column the code expects,
+    or a data file or the schema has changed since it was built."""
+    db_path = Path(db_path)
+    if missing_from_db(db_path):
+        return True
+    built = db_path.stat().st_mtime
+    newest = SCHEMA_PATH.stat().st_mtime
+    for name in TABLES:
+        f = Path(data_dir) / f"{name}.csv"
+        if f.exists():
+            newest = max(newest, f.stat().st_mtime)
+    return newest > built
+
+
 def load_all(data_dir: Path = DATA_DIR, db_path: Path = DB_PATH, include_examples: bool = True) -> LoadReport:
     report = LoadReport()
     known_ids: dict[str, set[str]] = {}

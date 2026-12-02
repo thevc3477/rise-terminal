@@ -80,7 +80,15 @@ def job_database() -> tuple[int, str]:
     out = build_db.build(build_db.DEFAULT_DB)
     counts = out.get("counts", {}) if isinstance(out, dict) else {}
     refused = out.get("refused", []) if isinstance(out, dict) else []
-    return sum(counts.values()), f"{len(counts)} tables, {len(refused)} row(s) refused"
+    # the app keeps its own working copy (rise.db beside the code): rebuild that too, so the two never drift apart
+    from rise.load import load_all, missing_from_db
+
+    rep = load_all()
+    gaps = missing_from_db()
+    if gaps:
+        raise RuntimeError("the app's database is missing: " + ", ".join(gaps[:8]))
+    return sum(counts.values()), (f"{len(counts)} tables, {len(refused)} row(s) refused; "
+                                  f"app copy rebuilt, {len(rep.rejected)} row(s) rejected")
 
 
 def job_estimates() -> tuple[int, str]:
