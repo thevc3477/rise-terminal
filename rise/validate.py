@@ -12,6 +12,7 @@ from datetime import date
 from urllib.parse import urlparse
 
 from .tables import LABELS, Table, is_example
+from .sources import is_excluded
 
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
@@ -60,6 +61,8 @@ def validate_row(table: Table, raw: dict, known_ids: dict[str, set[str]]) -> tup
             errors.append("missing source_url")
         elif not _valid_url(row["source_url"]):
             errors.append(f"source_url is not a valid http(s) link: {row['source_url']!r}")
+        elif is_excluded(row["source_url"]):
+            errors.append("source_url is wnba.com or a team website, which RISE does not use as a source")
         if row["label"] is None:
             errors.append("missing label")
         elif row["label"] not in LABELS:

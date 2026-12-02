@@ -3,7 +3,8 @@
 Rules:
 - RSS/Atom feeds only (the feeds publishers offer for syndication). No page scraping.
 - Store the headline, date and link. Never the article text or the feed's description.
-- Keep only WNBA-related items, tag each with a category and the team/athlete it mentions.
+- Only feeds whose terms allow automatic collection are switched on, and each site's robots.txt is checked before every pull.
+- Keep items about any women's sport, any team or athlete in RISE, or the ad market and sports budgets.
 - Every item is labeled Reported (Confirmed for official league press releases) and links to its source.
 - Feeds live in data/news_feeds.csv so they can be switched on/off or added without touching code.
 """
@@ -23,6 +24,8 @@ from urllib.parse import urlparse
 
 import requests
 
+from .newsintel import is_macro, is_womens_sports, leagues_in
+from .sources import tier
 from .tables import TABLES
 from .validate import validate_row
 
@@ -144,11 +147,21 @@ def build_matcher(team_names: list[str], athlete_names: list[str]):
         for a in athletes:
             if has(h, a):
                 return "athlete", a
+        found = leagues_in(headline)
+        if found:
+            return "league", found[0]
+        if is_womens_sports(headline):
+            return "other", "Women's sports"
+        if is_macro(headline):
+            return "other", "Macro"
         return "league", "WNBA"
 
     def is_relevant(headline: str) -> bool:
+        """Any women's sport, any team or athlete in RISE, or ad-market / sports-budget news."""
         h = headline.lower()
-        if "wnba" in h or "unrivaled" in h:
+        if is_womens_sports(headline):
+            return True
+        if is_macro(headline) and ("sport" in h or "sponsor" in h or "advertis" in h or "ad " in h):
             return True
         return any(has(h, n) for n in teams + athletes)
 
@@ -189,10 +202,36 @@ def mark_fetched(path: Path = LAST_FETCH) -> None:
         pass
 
 
+_robots_cache: dict[str, object] = {}
+
+
+def robots_allows(url: str, session=None, timeout: int = 10) -> bool:
+    """Ask the site's robots.txt whether this feed may be collected automatically. No robots.txt means no rule against it."""
+    from urllib.robotparser import RobotFileParser
+
+    parts = urlparse(url)
+    host = f"{parts.scheme}://{parts.netloc}"
+    if host not in _robots_cache:
+        rp = RobotFileParser()
+        try:
+            resp = (session or requests).get(host + "/robots.txt", timeout=timeout)
+            if resp.status_code in (401, 403):
+                rp = None                                  # the site refuses robots: treat as not allowed
+            elif resp.status_code >= 400:
+                rp.parse([])                               # no robots.txt: nothing is disallowed
+            else:
+                rp.parse(resp.text.splitlines())
+        except Exception:  # noqa: BLE001
+            rp.parse([])
+        _robots_cache[host] = rp
+    rp = _robots_cache[host]
+    return rp is not None and rp.can_fetch(USER_AGENT, url)
+
+
 def fetch_news(team_names: list[str], athlete_names: list[str], include_optional: bool = False,
                feeds_path: Path = FEEDS_CSV, news_path: Path = NEWS_CSV, session=None,
                timeout: int = 25) -> FetchReport:
-    """Fetch every enabled feed and append new WNBA items to news_items.csv. Returns what happened."""
+    """Fetch every enabled feed and append new women's sports items to news_items.csv. Returns what happened."""
     report = FetchReport()
     is_relevant, find_entity = build_matcher(team_names, athlete_names)
     table = TABLES["news_items"]
@@ -214,11 +253,14 @@ def fetch_news(team_names: list[str], athlete_names: list[str], include_optional
     feeds = []
     for feed in load_feeds(feeds_path):
         enabled = (feed.get("enabled") or "").strip().lower()
-        if not (enabled == "no" or (enabled == "optional" and not include_optional)):
+        # only feeds whose published terms allow automatic collection are ever pulled
+        if enabled == "yes" and (feed.get("terms") or "allowed").strip().lower() == "allowed":
             feeds.append(feed)
 
     def download(feed: dict):
         try:
+            if not robots_allows(feed["url"], s, timeout):
+                return [], "skipped: the site's robots.txt does not allow automatic collection of this feed"
             resp = s.get(feed["url"], timeout=timeout)
             resp.raise_for_status()
             return parse_feed(resp.content), ""
@@ -235,10 +277,14 @@ def fetch_news(team_names: list[str], athlete_names: list[str], include_optional
             report.per_feed.append(entry)
             continue
         entry["items"] = len(items)
-        wnba_only = (feed.get("scope") or "").strip().lower() == "wnba"
+        wnba_only = (feed.get("scope") or "").strip().lower() in ("wnba", "all")     # keep every item from this feed
+        topic = (feed.get("topic") or "").strip()
+        keep_words = [k.strip().lower() for k in (feed.get("keep") or "").split("|") if k.strip()]   # optional: only these subjects
         for it in items:
             head = _clean_headline(it["headline"])
             if not (wnba_only or is_relevant(head)):
+                continue
+            if keep_words and not any(k in head.lower() for k in keep_words):
                 continue
             entry["kept"] += 1
             if it["url"] in known_urls or head.lower() in known_heads:
@@ -251,12 +297,16 @@ def fetch_news(team_names: list[str], athlete_names: list[str], include_optional
             if rid in known_ids:
                 continue
             etype, entity = find_entity(head)
+            if topic.startswith("Macro") and (etype, entity) == ("league", "WNBA"):
+                etype, entity = "other", "Macro"
+            elif topic and (etype, entity) == ("league", "WNBA"):
+                etype, entity = "other", "Women's sports"
             domain = urlparse(it["url"]).netloc.replace("www.", "")
             row = {"id": rid, "date": it["date"] or today, "headline": head, "category": categorize(head),
-                   "entity_type": etype, "entity": entity, "summary": "", "image_url": it.get("image", ""),
+                   "entity_type": etype, "entity": entity, "summary": "", "image_url": it.get("image", ""), "tags": topic,
                    "as_of_date": it["date"] or today,
                    "source_url": it["url"], "source_date": it["date"],
-                   "label": "Confirmed" if domain in OFFICIAL_DOMAINS else "Reported",
+                   "label": "Confirmed" if (domain in OFFICIAL_DOMAINS or tier(it["url"]) == "Official") else "Reported",
                    "note": f"Auto-collected from the {feed['name']} feed."}
             clean, errs = validate_row(table, row, {})
             if errs:

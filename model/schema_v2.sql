@@ -12,7 +12,8 @@ CREATE TABLE sources (
   source_type    TEXT NOT NULL CHECK (source_type IN
                    ('sec_filing','irs_filing','press_release','government','university','official_site',
                     'public_data_api','news','research_firm','encyclopedia','other')),
-  in_scope       INTEGER NOT NULL CHECK (in_scope IN (0,1)),      -- 1 = one of the allowed source kinds for refreshes
+  tier           TEXT CHECK (tier IN ('Official','News','Research','Reference')),   -- shown beside every fact in the app
+  in_scope       INTEGER NOT NULL CHECK (in_scope IN (0,1)),      -- 1 = an official kind of source
   is_estimate    INTEGER NOT NULL DEFAULT 0 CHECK (is_estimate IN (0,1)),
   UNIQUE (url, is_estimate)
 );
@@ -108,7 +109,24 @@ CREATE TABLE events (id TEXT PRIMARY KEY, name TEXT, city TEXT, date TEXT, type 
 CREATE TABLE local_partners (id TEXT PRIMARY KEY, name TEXT, city TEXT, type TEXT, focus_area TEXT, industry TEXT, website TEXT,
   confidence TEXT NOT NULL, as_of_date TEXT, note TEXT, source_id INTEGER NOT NULL REFERENCES sources(id));
 CREATE TABLE news_items (id TEXT PRIMARY KEY, date TEXT, headline TEXT, category TEXT, entity_type TEXT, entity TEXT, image_url TEXT,
+  why_it_matters TEXT,            -- one line for investors
+  why_is_automatic INTEGER,       -- 1 = written by rule from the tags, 0 = written by hand
+  is_business INTEGER,
   confidence TEXT NOT NULL, note TEXT, source_id INTEGER NOT NULL REFERENCES sources(id));
+-- The news tape. Each row below hangs off one news item, and so off that item's source.
+CREATE TABLE news_tags (news_id TEXT NOT NULL REFERENCES news_items(id), tag_group TEXT NOT NULL, tag TEXT NOT NULL,
+  PRIMARY KEY (news_id, tag_group, tag));
+CREATE TABLE news_entities (news_id TEXT NOT NULL REFERENCES news_items(id),
+  kind TEXT NOT NULL CHECK (kind IN ('team','athlete','brand','league')), name TEXT NOT NULL,
+  team_id TEXT REFERENCES teams(id), athlete_id TEXT REFERENCES athletes(id), brand_id INTEGER REFERENCES brands(id),
+  PRIMARY KEY (news_id, kind, name));
+CREATE TABLE news_amounts (news_id TEXT NOT NULL REFERENCES news_items(id), amount_usd REAL NOT NULL,
+  taken_from TEXT NOT NULL CHECK (taken_from IN ('headline','entered by hand')),
+  source_id INTEGER NOT NULL REFERENCES sources(id));   -- the figure's source is the news item's own link
+CREATE TABLE news_deal_links (news_id TEXT NOT NULL REFERENCES news_items(id), deal_id TEXT NOT NULL REFERENCES deals(id),
+  PRIMARY KEY (news_id, deal_id));
+CREATE INDEX news_date ON news_items(date);
+CREATE INDEX news_tag ON news_tags(tag_group, tag);
 CREATE TABLE campaign_results (id TEXT PRIMARY KEY, campaign TEXT, brand TEXT, partner TEXT, partner_type TEXT, league TEXT, sport TEXT,
   start_date TEXT, platforms TEXT, what_they_did TEXT, metric TEXT, value REAL, unit TEXT, result_text TEXT,
   confidence TEXT NOT NULL, as_of_date TEXT, note TEXT, source_id INTEGER NOT NULL REFERENCES sources(id));

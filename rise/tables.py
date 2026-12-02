@@ -193,8 +193,11 @@ TABLES: dict[str, Table] = {
     "news_items": Table(
         name="news_items",
         # A headline you logged by hand, with a link. Store the fact + link, not the article text.
-        columns=["date", "headline", "category", "entity_type", "entity", "summary", "image_url"],
+        columns=["date", "headline", "category", "entity_type", "entity", "summary", "image_url",
+                 # the news tape: filled by hand when you want to override what RISE reads from the headline
+                 "tags", "companies", "amount_usd", "why_it_matters"],
         required=["date", "headline", "category"],
+        numeric=["amount_usd"],
         dates=["date"],
         enums={"category": NEWS_CATEGORIES, "entity_type": NEWS_ENTITY_TYPES},
         public_info_only=True,

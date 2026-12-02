@@ -282,6 +282,10 @@ CREATE TABLE news_items (
   entity      TEXT,
   summary     TEXT,               -- your own one-line summary; never pasted article text
   image_url   TEXT,               -- picture supplied by the feed, shown beside the headline
+  tags        TEXT,               -- hand-entered tags, 'Group: tag; Group: tag' (blank = read from the headline)
+  companies   TEXT,               -- hand-entered company names, separated by ;
+  amount_usd  REAL,               -- dollar figure published in the item (never estimated)
+  why_it_matters TEXT,            -- your own note on why investors should care
   as_of_date  TEXT,
   source_url  TEXT NOT NULL,
   source_date TEXT,

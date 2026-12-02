@@ -25,6 +25,9 @@ from rise.athlete_value import ASSUMPTIONS_PATH, Assumption, estimate_table, est
 from rise.brandfit import GOAL_WEIGHTS, rank_athletes, rank_events, rank_teams
 from rise.brief import to_markdown, to_pdf
 from rise.changes import changed_since, watch_hits
+from rise.newsintel import GROUPS as TAPE_GROUPS, Names as TapeNames, enrich as enrich_news, money_moves, _usd as tape_usd
+from rise.sources import tier as source_tier
+import html as _html
 from urllib.parse import urlparse
 
 from rise.news import (fetch_news, is_stale as news_is_stale, last_fetch as news_last_fetch, load_feeds, mark_fetched,
@@ -46,6 +49,13 @@ from rise.pricing import combined_deals, find_comparables, position, range_summa
 from rise.tables import EXPANSION_STATUSES, INDUSTRIES, LABELS, NEWS_CATEGORIES, TABLES, load_order
 
 LABEL_BADGE = {"Confirmed": "✅ Confirmed", "Reported": "📰 Reported", "ESTIMATE": "⚠️ ESTIMATE"}
+
+
+def label_tier(r) -> str:
+    """Confidence label plus the kind of source behind it: Official (press release, filing, government), News, Research or Reference."""
+    lab = LABEL_BADGE.get(r["label"], r["label"])
+    u = r.get("source_url")
+    return f"{lab} · {source_tier(u)}" if isinstance(u, str) and u.startswith("http") else lab
 DISCLAIMER = ("Internal prototype. For information only. Not financial, investment, or legal advice. "
               "Every number links to its source; labels show how solid it is.")
 
@@ -312,7 +322,7 @@ def listing(df: pd.DataFrame, key: str = "", limit: int = 12, title: str = None,
         words = next((str(r[c]) for c in ("what_they_did", "summary", "why", "result_text", "note") if c in cols and not _is_blank(r[c])), "")
         if len(words) > 190:
             words = words[:187].rsplit(" ", 1)[0] + "…"
-        lab = LABEL_BADGE.get(r["label"], r["label"]) if "label" in cols and not _is_blank(r.get("label")) else ""
+        lab = label_tier(r) if "label" in cols and not _is_blank(r.get("label")) else ""
         foot = " · ".join(x for x in (lab, f'<a href="{src}" target="_blank">source</a>' if src else "") if x)
         cards += ('<div class="rise-item"><div class="t">' + head + sub + "</div>"
                   + (f'<div class="p">{pills}</div>' if pills else "")
@@ -357,6 +367,52 @@ def news_cards(df: pd.DataFrame, key: str, limit: int = 6) -> None:
     st.markdown(f'<div class="rise-newsgrid">{cards}</div>'.replace("$", "&#36;"), unsafe_allow_html=True)
 
 
+def news_tape(news: pd.DataFrame) -> pd.DataFrame:
+    """The news table with the tape columns added: tags, who is named, dollar figure, why it matters, source tier."""
+    return _news_tape(news, data["teams"], data["athletes"], data["deals"], data["athlete_deals"])
+
+
+@st.cache_data(show_spinner=False)
+def _news_tape(news, teams, athletes, deals, athlete_deals) -> pd.DataFrame:
+    names = TapeNames(teams, athletes, deals, athlete_deals, list(load_brand_names()))
+    tape = enrich_news(news, names, deals, athlete_deals)
+    tape["publisher"] = tape["source_url"].map(lambda u: urlparse(u).netloc.replace("www.", "") if isinstance(u, str) else "")
+    tape["tier"] = tape["source_url"].map(lambda u: source_tier(u) if isinstance(u, str) else "News")
+    return tape
+
+
+def load_brand_names() -> tuple:
+    try:
+        return tuple(pd.read_csv(Path(__file__).resolve().parent / "data" / "brand_domains.csv")["brand"].dropna())
+    except Exception:  # noqa: BLE001
+        return ()
+
+
+def tape_cards(df: pd.DataFrame) -> None:
+    """One row per headline: what it is about, who is named, the dollar figure in it and why it matters."""
+    deal_name = {}
+    for _, d in data["deals"].iterrows():
+        deal_name[d["id"]] = d["partner"]
+    for _, d in data["athlete_deals"].iterrows():
+        deal_name[d["id"]] = d["brand"]
+    out = ""
+    for _, n in df.iterrows():
+        pills = "".join(f'<span class="rise-pill">{t.split(": ")[1]}</span> ' for t in n["tags"][:5])
+        who = n["teams"] + n["athletes"] + n["brands"] + [l for l in n["leagues"] if not n["teams"]]
+        amt = (f'<span class="amt">{tape_usd(n["amount"])}</span> <span class="k">{"in the headline" if n["amount_from"] == "headline" else "published figure"}</span>'
+               if pd.notna(n["amount"]) and n["amount"] >= 1000 else "")
+        why = (f'<div class="w"><b>Why it matters:</b> {n["why"]}' + (' <span class="k">(automatic note)</span>' if n["why_auto"] else "") + '</div>') if n["why"] else ""
+        rel = sorted({deal_name[i] for i in n["deal_ids"] if i in deal_name})
+        related = f'<div class="k">Related deal in RISE: {", ".join(rel)}</div>' if rel else ""
+        tier_cls = "off" if n["tier"] == "Official" else "nws"
+        out += (f'<div class="rise-tape"><div class="m"><span class="tier {tier_cls}">{n["tier"]}</span> {n["date"]} · {n["publisher"]}</div>'
+                f'<a class="h" href="{n["source_url"]}" target="_blank">{_html.escape(_html.unescape(n["headline"]))}</a>'
+                + (f'<div class="p">{pills}</div>' if pills else "")
+                + (f'<div class="who">{" · ".join(who)}{" &nbsp; " + amt if amt else ""}</div>' if who or amt else "")
+                + why + related + '</div>')
+    st.markdown(f'<div class="rise-tapes">{out}</div>'.replace("$", "&#36;"), unsafe_allow_html=True)
+
+
 def deal_cards(df: pd.DataFrame, title_col: str, with_col: str = None, limit: int = 9, key: str = "deals") -> None:
     """Deals as cards. A price or a start date appears only when one was published."""
     if df is None or df.empty:
@@ -379,7 +435,7 @@ def deal_cards(df: pd.DataFrame, title_col: str, with_col: str = None, limit: in
                   f'<div class="p"><span class="rise-pill">{d["industry"]}</span> <span class="rise-pill">{d["deal_type"]}</span></div>'
                   + (f'<div class="f">{" &nbsp;·&nbsp; ".join(facts)}</div>' if facts else "")
                   + (f'<div class="w">{cap(note)}</div>' if note else "")
-                  + f'<div class="m">{LABEL_BADGE.get(d["label"], d["label"])} · <a href="{d["source_url"]}" target="_blank">source</a></div></div>')
+                  + f'<div class="m">{label_tier(d)} · <a href="{d["source_url"]}" target="_blank">source</a></div></div>')
     st.markdown(f'<div class="rise-items">{cards}</div>'.replace("$", "&#36;"), unsafe_allow_html=True)
 
 
@@ -668,6 +724,24 @@ a.rise-news:hover {border-color: #e2b354;}
 .rise-range .seg {position: absolute; top: 0; height: 14px; background: #e2b354; border-radius: 7px;}
 .rise-range .v {text-align: right; font-weight: 700; color: #edca85; font-variant-numeric: tabular-nums; white-space: nowrap;}
 /* card listings (used instead of spreadsheet tables) */
+.rise-tapes {display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: .7rem; margin: .4rem 0 .8rem;}
+.rise-tape {background: #445478; border: 1px solid #5a6c93; border-left: 3px solid #e2b354; border-radius: 8px; padding: .8rem 1rem;}
+.rise-tape .m, .rise-move .m {font-size: .74rem; color: #b9d1f0;}
+.rise-tape .h, .rise-move .h {display: block; font-weight: 600; color: #ede5e0 !important; font-size: 1rem; line-height: 1.35; margin: .3rem 0; text-decoration: none;}
+.rise-tape .h:hover, .rise-move .h:hover {color: #edca85 !important;}
+.rise-tape .p {margin: .3rem 0;}
+.rise-tape .who {font-size: .84rem; color: #ede5e0; margin: .3rem 0;}
+.rise-tape .amt {font-weight: 700; color: #e2b354; font-size: 1rem;}
+.rise-tape .k {font-size: .74rem; color: #b9d1f0;}
+.rise-tape .w, .rise-move .w {font-size: .84rem; color: #d9dfea; line-height: 1.45; margin-top: .3rem;}
+.rise-tape .tier {font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 7px; border-radius: 4px; margin-right: .3rem;}
+.rise-tape .tier.off {background: #e2b354; color: #3a4a68;}
+.rise-tape .tier.nws {background: #2b3750; color: #b9d1f0;}
+.rise-panel {background: #445478; border: 1px solid #5a6c93; border-radius: 8px; padding: .4rem 1.2rem;}
+.rise-move {display: grid; grid-template-columns: 2rem 8rem 1fr; gap: 1rem; align-items: start; padding: .8rem 0; border-bottom: 1px solid #4d5f86;}
+.rise-move:last-child {border-bottom: none;}
+.rise-move .n {color: #b9d1f0; font-weight: 700; padding-top: .35rem;}
+.rise-move .a {font-family: 'Playfair Display', serif; font-size: 1.7rem; font-weight: 700; color: #e2b354; line-height: 1.2;}
 .rise-items {display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: .7rem; margin: .3rem 0 .6rem;}
 .rise-item {background: #445478; border: 1px solid #5a6c93; border-radius: 8px; padding: .8rem 1rem;}
 .rise-item .t {font-weight: 700; color: #ede5e0; font-size: 1rem; line-height: 1.3;}
@@ -1100,7 +1174,7 @@ if PAGE == "Planner":
                     st.markdown(_html_table(
                         [("Name", False), ("What they do", False), ("Label", False), ("Links", False)],
                         [[r["name"], cap(r["focus_area"]) if isinstance(r["focus_area"], str) else "",
-                          LABEL_BADGE.get(r["label"], r["label"]),
+                          label_tier(r),
                           " · ".join(x for x in (f'<a href="{r["source_url"]}" target="_blank">source</a>',
                                                  f'<a href="{r["contact_url"]}" target="_blank">website</a>'
                                                  if isinstance(r["contact_url"], str) and r["contact_url"] else "") if x)]
@@ -1136,7 +1210,7 @@ if PAGE == "Planner":
                     + (f'<div class="w">{r["what_it_means"]}</div>' if isinstance(r["what_it_means"], str) else "")
                     + f'<div class="f"><span class="k">Evidence</span><br>{r["evidence"]}</div>'
                     + (f'<div class="w"><b style="color:#edca85">Try it:</b> {r["how_to_use_it"]}</div>' if isinstance(r["how_to_use_it"], str) else "")
-                    + f'<div class="m">{LABEL_BADGE.get(r["label"], r["label"])} · <a href="{r["source_url"]}" target="_blank">source</a></div></div>'
+                    + f'<div class="m">{label_tier(r)} · <a href="{r["source_url"]}" target="_blank">source</a></div></div>'
                     for _, r in sub.iterrows()).replace("$", "&#36;") + "</div>", unsafe_allow_html=True)
 
         with t_chk:
@@ -1232,10 +1306,10 @@ if PAGE == "Price checker":
 # ---------------------------------------------------------------- expansion tracker
 # ---------------------------------------------------------------- news and alerts
 if PAGE == "News":
-    st.caption("Headlines collected from sports news feeds, plus any you log by hand. RISE stores the headline, date "
-               "and link, never the article text. Topics and names are tagged automatically from the headline.")
+    st.caption("Headlines from official feeds and news outlets that allow automatic collection, plus items added by hand. "
+               "RISE stores the headline, date and link, never the article text.")
     g1, g2 = st.columns([1.2, 3], vertical_alignment="center")
-    use_google = g2.checkbox("Also search Google News (broader; Google's feed is for personal use)", key="news_google")
+    use_google = False      # Google News feeds are for personal, non-commercial use, so RISE does not pull them
     if g1.button("Get latest news", type="primary", width="stretch"):
         with st.spinner("Checking the news feeds..."):
             nrep = fetch_news(data["teams"]["name"].tolist(), data["athletes"]["name"].tolist(), include_optional=use_google)
@@ -1249,41 +1323,86 @@ if PAGE == "News":
     if st.session_state.get("news_msg"):
         st.success(st.session_state.pop("news_msg"))
     _lf = news_last_fetch()
-    st.caption("RISE checks the feeds by itself when it starts, then at most every 3 hours while you use it. "
+    st.caption("RISE checks the allowed feeds by itself when it starts, then at most every 3 hours while you use it. "
                + (f"Last checked: {_lf.strftime('%b %d, %I:%M %p')}." if _lf else "Not checked yet."))
 
     news = view["news_items"]
     if news.empty:
         st.info("No news yet. Click Get latest news.")
     else:
-        news = news.sort_values("date", ascending=False).copy()
-        news["publisher"] = news["source_url"].map(lambda u: urlparse(u).netloc.replace("www.", ""))
-        n1, n2, n3, n4 = st.columns([2, 1.6, 1.6, 1.2])
-        q_news = n1.text_input("Search headlines", key="news_q", placeholder="e.g. Fever, jersey patch, Nike")
-        cat_sel = n2.multiselect("Topic", list(NEWS_CATEGORIES), key="news_cat")
-        watch_opts = sorted(set(data["teams"]["name"].dropna()) | set(data["athletes"]["name"].dropna()))
-        watchlist = n3.multiselect("Watchlist (alerts)", watch_opts, key="news_watch",
-                                   help="Pick teams or athletes to watch.")
-        biz_only = n4.checkbox("Business only", value=True, key="news_biz",
-                               help="Hides game and basketball stories that have no business topic.")
-        feed = news
-        if biz_only:
-            feed = feed[feed["category"] != "other"]
-        if cat_sel:
-            feed = feed[feed["category"].isin(cat_sel)]
-        if q_news:
-            feed = feed[feed["headline"].str.contains(q_news, case=False, regex=False)]
-        if watchlist:
-            feed = watch_hits(feed, watchlist)
-        st.caption(f"{len(feed)} headline(s)" + (" mentioning your watchlist" if watchlist else "")
-                   + f" · {len(news)} in total · newest {news['date'].max()}")
-        PER_PAGE = 24
-        pages_n = max(1, -(-len(feed) // PER_PAGE))
-        page_no = st.number_input("Page", 1, pages_n, 1, key="news_page") if pages_n > 1 else 1
-        if not feed.empty:
-            news_cards(feed.iloc[(page_no - 1) * PER_PAGE: page_no * PER_PAGE], "newspage", limit=PER_PAGE)
-        if feed.empty:
-            st.info("No headlines match. Try turning off Business only or clearing the filters.")
+        tape = news_tape(news)
+        explain("The news tape. Every headline is tagged by what it is about, who is named in it and any dollar figure printed "
+                "in the headline, with one line on why it matters to investors. RISE reads only the headline, never the article. "
+                "<b>Official</b> means a press release or filing; <b>News</b> means a news outlet reported it.")
+        mode = st.radio("View", ["All news", "Biggest money moves this week"], horizontal=True, key="news_view",
+                        label_visibility="collapsed")
+        if mode == "Biggest money moves this week":
+            moves = money_moves(tape, date.today(), 7)
+            window = "the last 7 days"
+            if moves.empty:
+                moves = money_moves(tape, date.today(), 30)
+                window = "the last 30 days (nothing with a dollar figure in the last 7)"
+            if moves.empty:
+                st.info("No business headline in the last 30 days printed a dollar figure.")
+            else:
+                st.caption(f"Business headlines from {window} that print a dollar figure, largest first. "
+                           "The figure is the one in the headline; open the source to check what it covers.")
+                rows_html = ""
+                for i, (_, n) in enumerate(moves.head(15).iterrows(), 1):
+                    who = ", ".join(n["teams"] + n["athletes"] + n["brands"] + [l for l in n["leagues"] if not n["teams"]])
+                    also = f' · also reported by {int(n["also"])} other outlet(s)' if n["also"] else ""
+                    rows_html += (f'<div class="rise-move"><div class="n">{i}</div><div class="a">{tape_usd(n["amount"])}</div>'
+                                  f'<div><a class="h" href="{n["source_url"]}" target="_blank">{_html.escape(_html.unescape(n["headline"]))}</a>'
+                                  f'<div class="w">{n["why"]}</div>'
+                                  f'<div class="m">{n["date"]} · {n["publisher"]} · {n["tier"]}{also}'
+                                  + (f' · {who}' if who else "") + '</div></div></div>')
+                st.markdown(f'<div class="rise-panel">{rows_html}</div>'.replace("$", "&#36;"), unsafe_allow_html=True)
+        else:
+            f1, f2, f3, f4 = st.columns([1.5, 1.3, 1.3, 1.4])
+            cat_sel = f1.multiselect("Category", TAPE_GROUPS, key="news_cat")
+            team_sel = f2.multiselect("Team", sorted({t for ts in tape["teams"] for t in ts}), key="news_team")
+            brand_sel = f3.multiselect("Brand", sorted({b for bs in tape["brands"] for b in bs}), key="news_brand")
+            d_min, d_max = date.fromisoformat(tape["date"].min()), date.fromisoformat(tape["date"].max())
+            d_sel = f4.date_input("Dates", value=(max(d_min, d_max - timedelta(days=90)), d_max), min_value=d_min, max_value=d_max, key="news_dates")
+            g1, g2, g3, g4 = st.columns([1.5, 1.3, 1.3, 1.4], vertical_alignment="bottom")
+            q_news = g1.text_input("Search headlines", key="news_q", placeholder="e.g. Fever, jersey patch, Nike")
+            tag_opts = sorted({t for ts in tape["tags"] for t in ts if not cat_sel or t.split(": ")[0] in cat_sel})
+            tag_sel = g2.multiselect("Tag", tag_opts, key="news_tag", format_func=lambda t: t.split(": ")[1])
+            tier_sel = g3.multiselect("Source", sorted(tape["tier"].unique()), key="news_tier")
+            biz_only = g4.checkbox("Business only", value=True, key="news_biz",
+                                   help="Hides game stories and chatter that carry no business tag.")
+            feed = tape
+            if isinstance(d_sel, tuple) and len(d_sel) == 2:
+                feed = feed[(feed["date"] >= d_sel[0].isoformat()) & (feed["date"] <= d_sel[1].isoformat())]
+            if biz_only:
+                feed = feed[feed["business"]]
+            if cat_sel:
+                feed = feed[feed["groups"].map(lambda g: any(c in g for c in cat_sel))]
+            if tag_sel:
+                feed = feed[feed["tags"].map(lambda ts: any(t in ts for t in tag_sel))]
+            if team_sel:
+                feed = feed[feed["teams"].map(lambda ts: any(t in ts for t in team_sel))]
+            if brand_sel:
+                feed = feed[feed["brands"].map(lambda bs: any(b in bs for b in brand_sel))]
+            if tier_sel:
+                feed = feed[feed["tier"].isin(tier_sel)]
+            if q_news:
+                feed = feed[feed["headline"].str.contains(q_news, case=False, regex=False)]
+            st.caption(f"{len(feed)} headline(s) shown · {len(tape)} in total · newest {tape['date'].max()}")
+            PER_PAGE = 20
+            pages_n = max(1, -(-len(feed) // PER_PAGE))
+            page_no = st.number_input("Page", 1, pages_n, 1, key="news_page") if pages_n > 1 else 1
+            if feed.empty:
+                st.info("No headlines match. Try turning off Business only, widening the dates or clearing the filters.")
+            else:
+                tape_cards(feed.sort_values("date", ascending=False).iloc[(page_no - 1) * PER_PAGE: page_no * PER_PAGE])
+        if not IS_WEB:
+            with st.expander("Add a news item by hand"):
+                st.markdown("For anything RISE cannot collect by itself (a paywalled outlet, a site that does not allow automatic "
+                            "collection, a press release sent by email). You type the headline, the date and the link; you can also "
+                            "add the companies named, a dollar figure that was published, and your own note on why it matters.")
+                st.button("Open Add or edit data", on_click=goto, args=("Add or edit data",), key="news_add")
+                st.caption("Choose the table news_items. A row is refused without a source link.")
 
     with st.expander("Posts from X (Twitter)"):
         n_x = len(load_x_accounts())
@@ -1317,10 +1436,16 @@ if PAGE == "News":
                     x_save(key_in)
                     st.rerun()
 
-    with st.expander("News feeds RISE checks"):
-        listing(pd.DataFrame(load_feeds())[["name", "scope", "enabled", "note"]], key="t20")
-        st.caption("Edit `data/news_feeds.csv` to add a feed or switch one off. scope `wnba` keeps every headline from a "
-                   "WNBA-only feed; `general` keeps only headlines that mention the WNBA, a team or an athlete in RISE.")
+    with st.expander("Where the news comes from"):
+        _feeds = pd.DataFrame(load_feeds())
+        _on = _feeds[_feeds["enabled"].str.lower() == "yes"]
+        st.markdown(f"RISE pulls automatically only from sources whose published terms allow it. Today that is **{len(_on)}** "
+                    f"official feed(s). The other **{len(_feeds) - len(_on)}** outlets are switched off because their terms limit "
+                    "feeds to personal use, forbid automatic collection, or do not say. News from those outlets is added by hand, "
+                    "with a link, or after the publisher gives written permission.")
+        listing(_feeds.assign(status=_feeds["enabled"].map(lambda e: "On" if str(e).lower() == "yes" else "Off"))
+                [["name", "status", "terms", "note"]], key="t20")
+        st.caption("RISE also checks each site's robots.txt before every pull. The list lives in data/news_feeds.csv.")
 
     st.markdown("#### What changed since")
     since = st.date_input("Show everything dated on or after", value=date.today() - timedelta(days=30), key="since")
@@ -1675,7 +1800,7 @@ if PAGE == "Owners":
                 other = (f'<div class="meta">Also holds: {o["other_holdings"]}</div>'
                          if isinstance(o["other_holdings"], str) and o["other_holdings"].strip() else "")
                 body += (f'<div class="rise-row"><a href="{o["source_url"]}" target="_blank">{o["owner_or_group"]}</a>'
-                         f'<div class="meta">{bits} {LABEL_BADGE.get(o["label"], o["label"])}</div>{other}</div>')
+                         f'<div class="meta">{bits} {label_tier(o)}</div>{other}</div>')
             cards += f'<div class="rise-item" style="break-inside:avoid;margin-bottom:.8rem">{body}</div>'
         st.markdown(f'<div style="column-count:2;column-gap:.9rem">{cards}</div>'.replace("$", "&#36;"), unsafe_allow_html=True)
         _as_table(ow, "owners")
@@ -2085,7 +2210,7 @@ if PAGE == "Find sponsors":
                 st.markdown(_html_table([("Brand", False), ("Industry", False), ("Type", False), ("Label", False)],
                                         [[f'<a href="{d["source_url"]}" target="_blank">{d["brand"]}</a>',
                                           f'<span class="rise-pill">{d["industry"]}</span>', d["deal_type"],
-                                          LABEL_BADGE.get(d["label"], d["label"])] for _, d in cur.iterrows()]), unsafe_allow_html=True)
+                                          label_tier(d)] for _, d in cur.iterrows()]), unsafe_allow_html=True)
 
         if fs_kind == "A team":
             _mkt = teams_df[teams_df["id"] == fs_id]["city"].iloc[0]
@@ -2178,7 +2303,7 @@ if PAGE == "Who to follow":
                             f'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:.5rem">'
                             f'<span style="color:#b9d1f0;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600">Followers</span>'
                             f'<b style="color:#e2b354">{fol}</b></div>'
-                            f'<div style="font-size:.76rem;color:#b9d1f0;margin-top:.3rem">{LABEL_BADGE.get(r["label"], r["label"])} · '
+                            f'<div style="font-size:.76rem;color:#b9d1f0;margin-top:.3rem">{label_tier(r)} · '
                             f'<a href="{r["source_url"]}" target="_blank">source</a></div>', unsafe_allow_html=True)
             _as_table(sub, "influencers")
 
@@ -2303,7 +2428,7 @@ if PAGE == "Campaign results":
                     for _, r in g.iterrows():
                         txt = r["result_text"] if isinstance(r["result_text"], str) and r["result_text"] else _result_value(r)
                         lines += (f'<div class="rise-row"><b style="color:#e2b354">{cap(r["metric"])}</b>: {txt} '
-                                  f'<span class="meta">{LABEL_BADGE.get(r["label"], r["label"])} · <a href="{r["source_url"]}" target="_blank">source</a></span></div>')
+                                  f'<span class="meta">{label_tier(r)} · <a href="{r["source_url"]}" target="_blank">source</a></span></div>')
                     with col.container(border=True):
                         st.markdown(
                             f'<div style="font-weight:700;font-size:1.05rem;color:#ede5e0">{cname}</div>'
@@ -2366,7 +2491,7 @@ def arena_panel(r, team: str) -> None:
             cards += f'<div class="rise-item"><div class="t">{title}</div>{body}</div>'
         if cards:
             st.markdown(f'<div class="rise-items">{cards}</div>'.replace("$", "&#36;"), unsafe_allow_html=True)
-    st.markdown(f'<div style="font-size:.78rem;color:#b9d1f0">{LABEL_BADGE.get(r["label"], r["label"])} · '
+    st.markdown(f'<div style="font-size:.78rem;color:#b9d1f0">{label_tier(r)} · '
                 f'<a href="{r["source_url"]}" target="_blank">source for the arena</a></div>', unsafe_allow_html=True)
 
 
@@ -2647,7 +2772,7 @@ if PAGE == "Expansion":
                           + (f'<div class="w"><span style="color:#b9d1f0">Ownership group:</span> {group}</div>' if group else "")
                           + (f'<div class="f">{" &nbsp;·&nbsp; ".join(facts)}</div>' if facts else "")
                           + (f'<div class="w">{note}</div>' if note else "")
-                          + f'<div class="m">{LABEL_BADGE.get(r["label"], r["label"])} · <a href="{r["source_url"]}" target="_blank">source</a></div></div>')
+                          + f'<div class="m">{label_tier(r)} · <a href="{r["source_url"]}" target="_blank">source</a></div></div>')
             st.markdown(f'<div class="rise-items">{cards}</div>'.replace("$", "&#36;"), unsafe_allow_html=True)
         exp_news = view["news_items"][view["news_items"]["category"] == "expansion"] if not view["news_items"].empty else view["news_items"]
         if not exp_news.empty:
@@ -3049,7 +3174,7 @@ if PAGE == "Team profile":
         tid = t["id"]
         _profile_head(name, t["league"], t["city"], t["status"],
                       None if pd.isna(t["start_year"]) else f"since {int(t['start_year'])}",
-                      LABEL_BADGE.get(t["label"], t["label"]), mark=badge(tid, name, 72))
+                      label_tier(t), mark=badge(tid, name, 72))
         st.markdown(f"<span style='font-size:.8rem'>[Source]({t['source_url']})"
                     + (f" · [Official site]({t['official_site']})" if t["official_site"] else "") + "</span>",
                     unsafe_allow_html=True)
@@ -3110,7 +3235,7 @@ if PAGE == "Team profile":
                              if isinstance(o["other_holdings"], str) and o["other_holdings"].strip() else "")
                     cards += (f'<div class="rise-item"><div class="t"><a href="{o["source_url"]}" target="_blank">{o["owner_or_group"]}</a>'
                               f'<span class="sub">{bits}</span></div>{other}'
-                              f'<div class="m">{LABEL_BADGE.get(o["label"], o["label"])} · <a href="{o["source_url"]}" target="_blank">source</a></div></div>')
+                              f'<div class="m">{label_tier(o)} · <a href="{o["source_url"]}" target="_blank">source</a></div></div>')
                 st.markdown(f'<div class="rise-items">{cards}</div>'.replace("$", "&#36;"), unsafe_allow_html=True)
         with pt_[2]:
             if t_vals.empty:
@@ -3132,7 +3257,7 @@ if PAGE == "Team profile":
                 st.markdown('<div class="rise-items">' + "".join(
                     f'<div class="rise-item"><div class="t"><a href="{v["source_url"]}" target="_blank">{v["outlet"]}, {int(v["year"])}</a></div>'
                     f'<div class="f"><b style="font-size:1.3rem">{_short_usd(v["value_usd"])}</b></div>'
-                    f'<div class="m">{LABEL_BADGE.get(v["label"], v["label"])} · <a href="{v["source_url"]}" target="_blank">source</a></div></div>'
+                    f'<div class="m">{label_tier(v)} · <a href="{v["source_url"]}" target="_blank">source</a></div></div>'
                     for _, v in t_vals.sort_values(["year", "outlet"], ascending=[False, True]).iterrows()).replace("$", "&#36;") + "</div>",
                     unsafe_allow_html=True)
         with pt_[3]:
@@ -3189,7 +3314,7 @@ if PAGE == "Athlete profile":
         aid = a["id"]
         _team = teams_df[teams_df["id"] == a["team_id"]]["name"]
         _profile_head(name, _team.iloc[0] if len(_team) else None, a["position"],
-                      LABEL_BADGE.get(a["label"], a["label"]), mark=avatar(name, a["team_id"], 72))
+                      label_tier(a), mark=avatar(name, a["team_id"], 72))
         _pg = image_page(name)
         st.markdown(f"<span style='font-size:.8rem'>[Source]({a['source_url']})" + (f" · [Photo: Wikipedia]({_pg})" if _pg else "") + "</span>",
                     unsafe_allow_html=True)
@@ -3260,7 +3385,7 @@ if PAGE == "Athlete profile":
                     f'<div class="rise-item"><div class="t"><a href="{c["source_url"]}" target="_blank">{c["outlet"] if "outlet" in c and isinstance(c["outlet"], str) else "Reported figure"}</a>'
                     f'<span class="sub">{cap(c["metric"]) if isinstance(c.get("metric"), str) else ""}</span></div>'
                     f'<div class="f"><b style="font-size:1.25rem">{_short_usd(c["value_usd"])}</b></div>'
-                    f'<div class="m">{LABEL_BADGE.get(c["label"], c["label"])} · <a href="{c["source_url"]}" target="_blank">source</a></div></div>'
+                    f'<div class="m">{label_tier(c)} · <a href="{c["source_url"]}" target="_blank">source</a></div></div>'
                     for _, c in a_cited.dropna(subset=["value_usd"]).iterrows()).replace("$", "&#36;") + "</div>", unsafe_allow_html=True)
         with at_[2]:
             if a_ties.empty:
@@ -3288,7 +3413,7 @@ if PAGE == "Athlete profile":
                 with m2:
                     st.markdown('<div class="rise-items" style="grid-template-columns:1fr">' + "".join(
                         f'<div class="rise-item"><div class="t">{r["city"]}<span class="sub">{names_.get(r["tie_type"], cap(r["tie_type"]))}</span></div>'
-                        f'<div class="m">{LABEL_BADGE.get(r["label"], r["label"])} · <a href="{r["source_url"]}" target="_blank">source</a></div></div>'
+                        f'<div class="m">{label_tier(r)} · <a href="{r["source_url"]}" target="_blank">source</a></div></div>'
                         for _, r in ties.iterrows()) + "</div>", unsafe_allow_html=True)
         with at_[3]:
             ch = views_chart(name)

@@ -1,23 +1,26 @@
-name,url,scope,enabled,note
-NBA/WNBA press releases,https://pr.nba.com/feed/,general,yes,Official league press releases
-Front Office Sports,https://frontofficesports.com/feed/,general,yes,Sports business
-Sportico,https://www.sportico.com/feed/,general,yes,Sports business
-SportsPro,https://www.sportspromedia.com/feed/,general,yes,Sports business
-Forbes SportsMoney,https://www.forbes.com/sportsmoney/feed/,general,yes,Sports business
-Boardroom,https://boardroom.tv/feed/,general,yes,Athlete business and brands
-Sports Media Watch,https://www.sportsmediawatch.com/feed/,general,yes,TV ratings and media deals
-Awful Announcing,https://awfulannouncing.com/feed,general,yes,Sports media
-Just Women's Sports,https://justwomenssports.com/feed/,general,yes,Women's sports news
-The Next,https://www.thenexthoops.com/feed/,general,yes,Women's basketball
-The IX,https://www.theixsports.com/feed/,general,yes,Women's sports
-Her Hoop Stats,https://herhoopstats.substack.com/feed,general,yes,Women's basketball
-Swish Appeal,https://www.swishappeal.com/rss/index.xml,general,yes,Women's basketball
-On3 NIL,https://www.on3.com/nil/feed/,general,yes,NIL and athlete deals
-Yardbarker WNBA,https://www.yardbarker.com/rss/sport/wnba,general,yes,General sports
-The Athletic WNBA,https://www.nytimes.com/athletic/rss/wnba/,wnba,yes,WNBA section feed
-Yahoo Sports WNBA,https://sports.yahoo.com/wnba/rss/,wnba,yes,WNBA section feed
-CBS Sports WNBA,https://www.cbssports.com/rss/headlines/wnba/,wnba,yes,WNBA section feed
-NBC Sports WNBA,https://www.nbcsports.com/wnba.rss,wnba,yes,WNBA section feed
-Fox Sports WNBA,https://api.foxsports.com/v2/content/optimized-rss?partnerKey=MB0Wehpmuj2lUhuRhQaafhBjAJqaPU244mlTDK1i&size=30&tags=fs/wnba,wnba,yes,WNBA section feed
-Google News: WNBA business,https://news.google.com/rss/search?q=WNBA+(sponsorship+OR+valuation+OR+expansion+OR+ownership+OR+%22media+rights%22)&hl=en-US&gl=US&ceid=US:en,wnba,optional,Broad search across many outlets. Google's feed terms are for personal use so it is off unless you tick the box
-Google News: WNBA,https://news.google.com/rss/search?q=WNBA&hl=en-US&gl=US&ceid=US:en,wnba,optional,Broad search across many outlets. Off unless you tick the box
+name,url,scope,enabled,terms,terms_url,topic,keep,note
+Federal Reserve: monetary policy releases,https://www.federalreserve.gov/feeds/press_monetary.xml,all,yes,allowed,https://www.federalreserve.gov/disclaimer.htm,Macro: economy,FOMC statement|Minutes of the Federal Open Market Committee|economic projections,Official. Public domain; cite the Board.
+U.S. Census Bureau: economic indicators,https://www.census.gov/economic-indicators/indicator.xml,all,yes,allowed,https://www.census.gov/economic-indicators/,Macro: consumer spending,Retail|Services Survey|Business Formation,Official. Retail sales and other spending indicators.
+Federal Register: Title IX documents,https://www.federalregister.gov/api/v1/documents.rss?conditions[term]=%22Title+IX%22+athletics,general,yes,allowed,https://www.federalregister.gov/developers/documentation/api/v1,Leagues and policy: Title IX,,Official. Federal rules and notices; only documents whose title names Title IX or women's sports are kept.
+NBA/WNBA press releases,https://pr.nba.com/feed/,general,no,personal use only,https://www.nba.com/termsofuse,,,"Official league press releases. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Front Office Sports,https://frontofficesports.com/feed/,general,no,automatic collection not allowed,https://frontofficesports.com/terms-of-use/,,,"Sports business. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Sportico,https://www.sportico.com/feed/,general,no,personal use only,https://pmc.com/terms-of-use/,,,"Sports business. Off: add items from this outlet by hand, or ask the publisher for written permission."
+SportsPro,https://www.sportspromedia.com/feed/,general,no,personal use only,https://www.sportspro.com/terms-and-conditions/,,,"Sports business. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Forbes SportsMoney,https://www.forbes.com/sportsmoney/feed/,general,no,automatic collection not allowed,https://www.forbes.com/terms-and-conditions/,,,"Sports business. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Boardroom,https://boardroom.tv/feed/,general,no,automatic collection not allowed,https://boardroom.tv/terms-of-services/,,,"Athlete business and brands. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Sports Media Watch,https://www.sportsmediawatch.com/feed/,general,no,no clear permission,,,,"TV ratings and media deals. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Awful Announcing,https://awfulannouncing.com/feed,general,no,no clear permission,https://thecomeback.com/legal-disclaimer,,,"Sports media. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Just Women's Sports,https://justwomenssports.com/feed/,general,no,no clear permission,https://justwomenssports.com/terms-of-use/,,,"Women's sports news. Off: add items from this outlet by hand, or ask the publisher for written permission."
+The Next,https://www.thenexthoops.com/feed/,general,no,no clear permission,,,,"Women's basketball. Off: add items from this outlet by hand, or ask the publisher for written permission."
+The IX,https://www.theixsports.com/feed/,general,no,no clear permission,,,,"Women's sports. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Her Hoop Stats,https://herhoopstats.substack.com/feed,general,no,automatic collection not allowed,https://substack.com/tos,,,"Women's basketball. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Swish Appeal,https://www.swishappeal.com/rss/index.xml,general,no,automatic collection not allowed,https://www.voxmedia.com/terms-of-use/,,,"Women's basketball. Off: add items from this outlet by hand, or ask the publisher for written permission."
+On3 NIL,https://www.on3.com/nil/feed/,general,no,no clear permission,https://www.on3.com/page/terms-of-service/,,,"NIL and athlete deals. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Yardbarker WNBA,https://www.yardbarker.com/rss/sport/wnba,general,no,automatic collection not allowed,https://www.yardbarker.com/terms,,,"General sports. Off: add items from this outlet by hand, or ask the publisher for written permission."
+The Athletic WNBA,https://www.nytimes.com/athletic/rss/wnba/,wnba,no,personal use only,https://www.nytimes.com/rss,,,"WNBA section feed. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Yahoo Sports WNBA,https://sports.yahoo.com/wnba/rss/,wnba,no,personal use only,https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html,,,"WNBA section feed. Off: add items from this outlet by hand, or ask the publisher for written permission."
+CBS Sports WNBA,https://www.cbssports.com/rss/headlines/wnba/,wnba,no,personal use only,https://www.viacomcbs.legal/us/en/cbsi/terms-of-use,,,"WNBA section feed. Off: add items from this outlet by hand, or ask the publisher for written permission."
+NBC Sports WNBA,https://www.nbcsports.com/wnba.rss,wnba,no,automatic collection not allowed,https://www.nbcsports.com/terms-use,,,"WNBA section feed. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Google News: WNBA business,https://news.google.com/rss/search?q=WNBA+(sponsorship+OR+valuation+OR+expansion+OR+ownership+OR+%22media+rights%22)&hl=en-US&gl=US&ceid=US:en,wnba,no,personal use only,https://policies.google.com/terms,,,"Broad search across many outlets.. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Google News: WNBA,https://news.google.com/rss/search?q=WNBA&hl=en-US&gl=US&ceid=US:en,wnba,no,personal use only,https://policies.google.com/terms,,,"Broad search across many outlets. Off: add items from this outlet by hand, or ask the publisher for written permission."
+Bureau of Labor Statistics: latest numbers,https://www.bls.gov/feed/bls_latest.rss,all,no,allowed,https://www.bls.gov/bls/linksite.htm,Macro: economy,,"Official and allowed, but BLS requires a contact email in the request. Off until you choose which address to use."

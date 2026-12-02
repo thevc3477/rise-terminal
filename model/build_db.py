@@ -23,32 +23,8 @@ DATA = ROOT / "data"
 SCHEMA = Path(__file__).resolve().parent / "schema_v2.sql"
 DEFAULT_DB = Path(os.environ.get("RISE_DB", Path.home() / "rise" / "data" / "rise.db"))
 
-PRESS = ("prnewswire.com", "businesswire.com", "globenewswire.com", "pr.nba.com", "espnpressroom.com", "nbcsportspressbox.com",
-         "media.ally.com", "newsroom.", "press.", "investor.", "ir.")
-RESEARCH = ("sponsorunited.com", "nielsen.com", "relometrics.com", "zoomph.com", "deloitte.com", "opensponsorship.com", "d3data.sportico.com")
-IN_SCOPE = {"sec_filing", "irs_filing", "press_release", "government", "university"}
-
-
-def classify(url: str) -> str:
-    """What kind of source a link is, judged from its web address."""
-    host = urlparse(url).netloc.lower().replace("www.", "")
-    if host.endswith("sec.gov"):
-        return "sec_filing"
-    if host.endswith("irs.gov") or "propublica.org" in host:
-        return "irs_filing"
-    if any(p in host for p in PRESS):
-        return "press_release"
-    if host.endswith(".gov") or host.endswith(".gc.ca") or ".gov." in host:
-        return "government"
-    if host.endswith(".edu"):
-        return "university"
-    if "wikimedia.org" in host and "/metrics/" in url:
-        return "public_data_api"
-    if "wikipedia.org" in host or "wikidata.org" in host or "wikimedia.org" in host:
-        return "encyclopedia"
-    if any(p in host for p in RESEARCH):
-        return "research_firm"
-    return "news"        # includes trade press and anything not recognised above
+sys.path.insert(0, str(ROOT))
+from rise.sources import OFFICIAL_TYPES as IN_SCOPE, TIER, classify      # noqa: E402  (one shared definition of source kinds)
 
 
 def rows(name: str) -> list[dict]:
@@ -92,6 +68,7 @@ def build(db_path: Path) -> dict:
             cur = con.execute("INSERT INTO sources (url, publisher, published_date, accessed_date, source_type, in_scope, is_estimate) "
                               "VALUES (?,?,?,?,?,?,?)", (url, pub, r.get("source_date") or None, r.get("as_of_date") or today, kind,
                                                          1 if kind in IN_SCOPE else 0, est))
+            con.execute("UPDATE sources SET tier = ? WHERE id = ?", (TIER.get(kind, "News"), cur.lastrowid))
             src_ids[key] = cur.lastrowid
         return src_ids[key]
 
@@ -227,12 +204,39 @@ def build(db_path: Path) -> dict:
             if sid:
                 put(table, [rename.get(c, c) for c in cols] + ["confidence", "as_of_date", "note", "source_id"],
                     [(num(r.get(c)) if c in numeric else (r.get(c) or None)) for c in cols] + [r["label"], r.get("as_of_date") or None, r.get("note") or None, sid])
-    for r in rows("news_items"):
+    # ---- the news tape: tags, who is named, dollar figures and related deals, all read from the headline
+    import pandas as pd
+    from rise.newsintel import Names, enrich
+    frame = lambda n: pd.DataFrame(rows(n))                                   # noqa: E731
+    names = Names(frame("teams"), frame("athletes"), frame("deals"), frame("athlete_deals"),
+                  [r["brand"] for r in rows("brand_domains")] if (ROOT / "data" / "brand_domains.csv").exists() else [])
+    news_rows = rows("news_items")
+    tape = enrich(pd.DataFrame(news_rows), names, frame("deals"), frame("athlete_deals")) if news_rows else pd.DataFrame()
+    deal_ids_ok = {x[0] for x in con.execute("SELECT id FROM deals")}
+    for r, (_, t) in zip(news_rows, tape.iterrows()):
         sid = source(r, "news_items")
-        if sid:
-            put("news_items", ["id", "date", "headline", "category", "entity_type", "entity", "image_url", "confidence", "note", "source_id"],
-                [r["id"], r["date"], r["headline"], r["category"], r.get("entity_type") or None, r.get("entity") or None, r.get("image_url") or None,
-                 r["label"], r.get("note") or None, sid])
+        if not sid:
+            continue
+        put("news_items", ["id", "date", "headline", "category", "entity_type", "entity", "image_url", "why_it_matters", "why_is_automatic",
+                           "is_business", "confidence", "note", "source_id"],
+            [r["id"], r["date"], r["headline"], r["category"], r.get("entity_type") or None, r.get("entity") or None, r.get("image_url") or None,
+             t["why"] or None, int(bool(t["why_auto"])), int(bool(t["business"])), r["label"], r.get("note") or None, sid])
+        for tg in t["tags"]:
+            g, name = tg.split(": ", 1)
+            put("news_tags", ["news_id", "tag_group", "tag"], [r["id"], g, name])
+        for name in t["teams"]:
+            put("news_entities", ["news_id", "kind", "name", "team_id"], [r["id"], "team", name, names.team_id.get(name)])
+        for name in t["athletes"]:
+            put("news_entities", ["news_id", "kind", "name", "athlete_id"], [r["id"], "athlete", name, names.athlete_id.get(name) if names.athlete_id.get(name) in ath_ids else None])
+        for name in t["brands"]:
+            put("news_entities", ["news_id", "kind", "name", "brand_id"], [r["id"], "brand", name, brand_ids.get(names.brand_full.get(name, name))])
+        for name in t["leagues"]:
+            put("news_entities", ["news_id", "kind", "name"], [r["id"], "league", name])
+        if t["amount"] == t["amount"] and t["amount"]:
+            put("news_amounts", ["news_id", "amount_usd", "taken_from", "source_id"], [r["id"], float(t["amount"]), t["amount_from"], sid])
+        for did in t["deal_ids"]:
+            if did in deal_ids_ok:
+                put("news_deal_links", ["news_id", "deal_id"], [r["id"], did])
 
     con.execute("INSERT INTO refresh_log (job, started_at, finished_at, ok, message) VALUES ('build_db', datetime('now'), datetime('now'), 1, ?)",
                 (f"built from CSVs; {len(refused)} row(s) refused",))

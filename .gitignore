@@ -1,6 +1,9 @@
 # local-only files: never share these
 .rise_x_key
 rise.db
+*.db
+*.db.building
+logs/
 backups/
 staging/
 __pycache__/
