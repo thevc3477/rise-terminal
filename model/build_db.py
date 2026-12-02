@@ -24,6 +24,7 @@ SCHEMA = Path(__file__).resolve().parent / "schema_v2.sql"
 DEFAULT_DB = Path(os.environ.get("RISE_DB", Path.home() / "rise" / "data" / "rise.db"))
 
 sys.path.insert(0, str(ROOT))
+from rise.tables import LABELS                                         # noqa: E402  (the one list of accepted labels)
 from rise.sources import OFFICIAL_TYPES as IN_SCOPE, TIER, classify      # noqa: E402  (one shared definition of source kinds)
 
 
@@ -57,7 +58,7 @@ def build(db_path: Path) -> dict:
     def source(r: dict, table: str):
         """Find or create the source row for a fact. Returns None (and records why) when the fact has no link."""
         url, label = r.get("source_url") or "", r.get("label") or ""
-        if not url.startswith("http") or label not in ("Confirmed", "Reported", "ESTIMATE"):
+        if not url.startswith("http") or label not in LABELS:
             refused.append(f"{table} {r.get('id')}: no source link or label")
             return None
         est = 1 if label == "ESTIMATE" else 0
