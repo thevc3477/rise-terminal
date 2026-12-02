@@ -1,0 +1,100 @@
+"""Refresh RISE from the sources that allow automatic collection, then rebuild the database.
+
+    python3 scripts/refresh.py            run every job
+    python3 scripts/refresh.py news       run one job (news, pageviews or database)
+
+Each run adds one line per job to ~/rise/logs/refresh.csv: time, job, ok or FAILED, rows changed, message.
+A job that fails is logged and the others still run. Nothing here needs a password or a paid key.
+"""
+
+from __future__ import annotations
+
+import csv
+import sys
+import traceback
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+LOG_DIR = Path.home() / "rise" / "logs"
+LOG = LOG_DIR / "refresh.csv"
+
+
+def count(name: str) -> int:
+    path = ROOT / "data" / f"{name}.csv"
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        return max(0, sum(1 for _ in csv.reader(f)) - 1)
+
+
+def job_news() -> tuple[int, str]:
+    """Official feeds only (the ones switched on in data/news_feeds.csv). robots.txt is checked before each pull."""
+    import pandas as pd
+    from rise.news import fetch_news, mark_fetched
+
+    teams = pd.read_csv(ROOT / "data" / "teams.csv")["name"].tolist()
+    athletes = pd.read_csv(ROOT / "data" / "athletes.csv")["name"].tolist()
+    rep = fetch_news(teams, athletes)
+    mark_fetched()
+    failed = [f"{e['feed']}: {e['error']}" for e in rep.per_feed if e["error"]]
+    msg = f"{len(rep.per_feed) - len(failed)} of {len(rep.per_feed)} feeds read"
+    if failed:
+        msg += "; problems: " + " | ".join(failed)
+    if rep.per_feed and len(failed) == len(rep.per_feed):
+        raise RuntimeError(msg)
+    return rep.added, msg
+
+
+def job_pageviews() -> tuple[int, str]:
+    """Daily Wikipedia page views (Wikimedia's public API, which allows automated use with a named client)."""
+    from rise.pageviews import latest_day, update_pageviews
+
+    last = latest_day()
+    end = date.today() - timedelta(days=1)
+    start = (last + timedelta(days=1)) if last else end - timedelta(days=30)
+    if start > end:
+        return 0, "already up to date"
+    out = update_pageviews(start, end)
+    return out["added"] + out["updated"], f"{start} to {end}, {out['articles']} pages" + (f", {len(out['missing'])} missing" if out["missing"] else "")
+
+
+def job_database() -> tuple[int, str]:
+    """Rebuild ~/rise/data/rise.db from the CSVs. Rows without a source link are refused, never loaded."""
+    sys.path.insert(0, str(ROOT / "model"))
+    import build_db
+
+    out = build_db.build(build_db.DEFAULT_DB)
+    counts = out.get("counts", {}) if isinstance(out, dict) else {}
+    refused = out.get("refused", []) if isinstance(out, dict) else []
+    return sum(counts.values()), f"{len(counts)} tables, {len(refused)} row(s) refused"
+
+
+JOBS = {"news": job_news, "pageviews": job_pageviews, "database": job_database}
+
+
+def main(which: list[str]) -> int:
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    new_file = not LOG.exists()
+    bad = 0
+    with LOG.open("a", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        if new_file:
+            w.writerow(["time", "job", "result", "rows_changed", "message"])
+        for name in which:
+            started = datetime.now().isoformat(timespec="seconds")
+            try:
+                changed, msg = JOBS[name]()
+                w.writerow([started, name, "ok", changed, msg])
+                print(f"{started}  {name:10} ok      {changed:>7} row(s)  {msg}")
+            except Exception as e:  # noqa: BLE001
+                bad += 1
+                w.writerow([started, name, "FAILED", 0, f"{type(e).__name__}: {e}"[:400]])
+                print(f"{started}  {name:10} FAILED  {type(e).__name__}: {e}")
+                traceback.print_exc()
+            f.flush()
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    picked = [a for a in sys.argv[1:] if a in JOBS] or list(JOBS)
+    sys.exit(main(picked))

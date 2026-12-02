@@ -40,10 +40,13 @@ NEEDS_CONTACT = ("bls.gov", "sec.gov")      # these sites refuse requests that d
 
 
 def contact_email() -> str:
-    try:
-        return CONTACT_FILE.read_text().strip().splitlines()[0].strip()
-    except Exception:  # noqa: BLE001
-        return ""
+    """First line of ~/rise/contact_email.txt, or of .rise_contact beside the code. Neither file is ever committed."""
+    for path in (Path.home() / "rise" / "contact_email.txt", CONTACT_FILE):
+        try:
+            return path.read_text().strip().splitlines()[0].strip()
+        except Exception:  # noqa: BLE001
+            continue
+    return ""
 
 
 def headers_for(url: str) -> dict:
