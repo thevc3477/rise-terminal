@@ -1307,11 +1307,12 @@ if PAGE == "Price checker":
 # ---------------------------------------------------------------- expansion tracker
 # ---------------------------------------------------------------- news and alerts
 if PAGE == "News":
-    st.caption("Headlines from official feeds and news outlets that allow automatic collection, plus items added by hand. "
+    st.caption("Headlines from official feeds and public news feeds, plus items added by hand. "
                "RISE stores the headline, date and link, never the article text.")
     g1, g2 = st.columns([1.2, 3], vertical_alignment="center")
     use_google = False      # Google News feeds are for personal, non-commercial use, so RISE does not pull them
-    if g1.button("Get latest news", type="primary", width="stretch"):
+    if g1.button("Get latest news", type="primary", width="stretch", disabled=not news_is_stale(3),
+                 help="RISE checks the feeds at most once every 3 hours."):
         with st.spinner("Checking the news feeds..."):
             nrep = fetch_news(data["teams"]["name"].tolist(), data["athletes"]["name"].tolist(), include_optional=use_google)
             mark_fetched()
@@ -1493,13 +1494,13 @@ if PAGE == "News":
     with st.expander("Where the news comes from"):
         _feeds = pd.DataFrame(load_feeds())
         _on = _feeds[_feeds["enabled"].str.lower() == "yes"]
-        st.markdown(f"RISE pulls automatically only from sources whose published terms allow it. Today that is **{len(_on)}** "
-                    f"official feed(s). The other **{len(_feeds) - len(_on)}** outlets are switched off because their terms limit "
-                    "feeds to personal use, forbid automatic collection, or do not say. News from those outlets is added by hand, "
-                    "with a link, or after the publisher gives written permission.")
+        st.markdown(f"RISE reads **{len(_on)}** public feeds: official releases and news outlets. It takes the headline, date, "
+                    "link and source name only, never the article text, and never anything behind a paywall or login. Every "
+                    f"headline is credited and links back to the publisher. The other **{len(_feeds) - len(_on)}** are **hand entry "
+                    "only**, because their terms or robots.txt forbid automatic collection.")
         listing(_feeds.assign(status=_feeds["enabled"].map(lambda e: "On" if str(e).lower() == "yes" else "Off"))
                 [["name", "status", "terms", "note"]], key="t20")
-        st.caption("RISE also checks each site's robots.txt before every pull. The list lives in data/news_feeds.csv.")
+        st.caption("RISE checks each site's robots.txt before every pull and checks the feeds at most once every 3 hours. The list lives in data/news_feeds.csv.")
 
     st.markdown("#### What changed since")
     since = st.date_input("Show everything dated on or after", value=date.today() - timedelta(days=30), key="since")
@@ -1604,7 +1605,7 @@ def _live_strips() -> None:
         with sqlite3.connect(DB_PATH) as conn:
             _tn = pd.read_sql_query("SELECT name FROM teams", conn)["name"].tolist()
             _an = pd.read_sql_query("SELECT name FROM athletes", conn)["name"].tolist()
-        start_news_fetch(_tn, _an, minutes=5)      # runs in the background, at most every 5 minutes
+        start_news_fetch(_tn, _an)      # runs in the background, at most every 3 hours
         if news_ready():
             load_all()
             read_table.clear()

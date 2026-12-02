@@ -12,7 +12,9 @@ from __future__ import annotations
 
 from urllib.parse import urlparse
 
-PRESS = ("prnewswire.com", "businesswire.com", "globenewswire.com", "pr.nba.com", "espnpressroom.com", "nbcsportspressbox.com",
+PRESS = ("investors.nike.com", "media.ally.com", "investor.visa.com", "investors.carmax.com", "newsroom.sephora.com",
+         "anheuser-busch.com", "newswire.com", "auprosports.com", "blog.google", "nbcuniversal.com", "skydance.com",
+         "nielsen.com/news-center", "prnewswire.com", "businesswire.com", "globenewswire.com", "pr.nba.com", "espnpressroom.com", "nbcsportspressbox.com",
          "media.ally.com", "newsroom.", "press.", "investor.", "ir.")
 RESEARCH = ("sponsorunited.com", "nielsen.com", "relometrics.com", "zoomph.com", "deloitte.com", "opensponsorship.com", "d3data.sportico.com")
 OFFICIAL_TYPES = {"sec_filing", "irs_filing", "press_release", "government", "university"}

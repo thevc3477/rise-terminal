@@ -3,7 +3,8 @@
 Rules:
 - RSS/Atom feeds only (the feeds publishers offer for syndication). No page scraping.
 - Store the headline, date and link. Never the article text or the feed's description.
-- Only feeds whose terms allow automatic collection are switched on, and each site's robots.txt is checked before every pull.
+- Feeds whose terms forbid automatic collection are never pulled (hand entry only), each site's robots.txt is checked
+  before every pull, and the feeds are checked at most once every 3 hours.
 - Keep items about any women's sport, any team or athlete in RISE, or the ad market and sports budgets.
 - Every item is labeled Reported (Confirmed for official league press releases) and links to its source.
 - Feeds live in data/news_feeds.csv so they can be switched on/off or added without touching code.
@@ -35,6 +36,8 @@ NEWS_CSV = ROOT / "data" / "news_items.csv"
 LAST_FETCH = ROOT / "data" / "_news_last_fetch.txt"
 USER_AGENT = "RISE-news-reader/0.1 (internal research prototype; RSS only)"
 OFFICIAL_DOMAINS = ("pr.nba.com",)
+FORBIDDEN = "automatic collection not allowed"
+MIN_HOURS_BETWEEN_PULLS = 3                 # the feeds are never checked more often than this
 CONTACT_FILE = ROOT / ".rise_contact"       # one line: the contact email some government sites require. Stays on this computer.
 NEEDS_CONTACT = ("bls.gov", "sec.gov")      # these sites refuse requests that do not name a contact
 
@@ -274,8 +277,8 @@ def fetch_news(team_names: list[str], athlete_names: list[str], include_optional
     feeds = []
     for feed in load_feeds(feeds_path):
         enabled = (feed.get("enabled") or "").strip().lower()
-        # only feeds whose published terms allow automatic collection are ever pulled
-        if enabled == "yes" and (feed.get("terms") or "allowed").strip().lower() == "allowed":
+        # never pull a feed whose published terms forbid automatic collection: those are hand entry only
+        if enabled == "yes" and (feed.get("terms") or "allowed").strip().lower() != FORBIDDEN:
             feeds.append(feed)
 
     def download(feed: dict):
@@ -358,14 +361,14 @@ NEWS_READY = Path(__file__).resolve().parent.parent / "data" / "_news_ready.flag
 _news_worker = None
 
 
-def start_background_fetch(team_names: list[str], athlete_names: list[str], minutes: float = 5) -> bool:
+def start_background_fetch(team_names: list[str], athlete_names: list[str], minutes: float = MIN_HOURS_BETWEEN_PULLS * 60) -> bool:
     """If the feeds have not been checked in the last `minutes`, check them without holding up the page."""
     import threading
 
     global _news_worker
     if _news_worker is not None and _news_worker.is_alive():
         return False
-    if not is_stale(minutes / 60):
+    if not is_stale(max(minutes / 60, MIN_HOURS_BETWEEN_PULLS)):
         return False
     mark_fetched()
 
