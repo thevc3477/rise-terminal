@@ -30,7 +30,10 @@ def count(name: str) -> int:
 def job_news() -> tuple[int, str]:
     """Official feeds only (the ones switched on in data/news_feeds.csv). robots.txt is checked before each pull."""
     import pandas as pd
-    from rise.news import fetch_news, mark_fetched
+    from rise.news import MIN_HOURS_BETWEEN_PULLS, fetch_news, is_stale, mark_fetched
+
+    if not is_stale(MIN_HOURS_BETWEEN_PULLS):
+        return 0, f"skipped: the feeds were checked less than {MIN_HOURS_BETWEEN_PULLS} hours ago"
 
     teams = pd.read_csv(ROOT / "data" / "teams.csv")["name"].tolist()
     athletes = pd.read_csv(ROOT / "data" / "athletes.csv")["name"].tolist()
