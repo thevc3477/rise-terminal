@@ -20,9 +20,12 @@ def _season_gate(games: pd.DataFrame, team_id: str, year: int) -> dict:
     if g.empty:
         return {}
     top = g.loc[g["attendance"].idxmax()]
+    main = g["venue"].mode().iloc[0] if "venue" in g and g["venue"].notna().any() else ""
+    at_main = g[g["venue"] == main] if main else g
     return {"season": year, "games": int(len(g)), "average": float(g["attendance"].mean()), "total": int(g["attendance"].sum()),
             "biggest": int(top["attendance"]), "biggest_date": top["date"], "biggest_opponent": top["opponent"],
-            "venue": g["venue"].mode().iloc[0] if "venue" in g and g["venue"].notna().any() else "",
+            "venue": main, "main_games": int(len(at_main)), "main_average": float(at_main["attendance"].mean()) if len(at_main) else None,
+            "other_venues": [(v, int(len(d)), float(d["attendance"].mean())) for v, d in g[g["venue"] != main].groupby("venue")] if main else [],
             "source_url": g["source_url"].iloc[0], "per_game": g[["date", "opponent", "attendance"]].sort_values("date")}
 
 
@@ -49,7 +52,8 @@ def renewal_pack(team_id: str, t: dict, games: pd.DataFrame = None, tape: pd.Dat
         if not cap.empty and pd.notna(cap["value"].iloc[0]) and cap["value"].iloc[0] > 0:
             pack["gate"]["capacity"] = float(cap["value"].iloc[0])
             pack["gate"]["capacity_source"] = cap["source_url"].iloc[0]
-            pack["gate"]["fill_pct"] = 100 * pack["gate"]["average"] / pack["gate"]["capacity"]      # ESTIMATE: RISE's division
+            # ESTIMATE: RISE's division. Only games at the home arena count: a night at a bigger building is not "seats filled" here.
+            pack["gate"]["fill_pct"] = 100 * (pack["gate"]["main_average"] or pack["gate"]["average"]) / pack["gate"]["capacity"]
 
     # ---- national TV audiences for games involving the team
     tv = t["tv_audiences"]
@@ -119,7 +123,8 @@ def to_report(pack: dict, partner: str = "") -> Report:
         if p:
             items.append(Item(f"Change from {p['season']}: ", f"{100 * (g['average'] / p['average'] - 1):+.0f}% (average was {_n(p['average'])}) (Reported)", p["source_url"]))
         if g.get("fill_pct"):
-            items.append(Item("Share of seats filled: ", f"about {g['fill_pct']:.0f}% of {_n(g['capacity'])} at {g['venue']} (ESTIMATE: average crowd ÷ published capacity)",
+            items.append(Item("Share of seats filled: ", f"about {g['fill_pct']:.0f}% of {_n(g['capacity'])} at {g['venue']} "
+                              f"(ESTIMATE: average crowd at {g['venue']} ÷ published capacity)",
                               g["capacity_source"]))
     r.add("Attendance", items)
     r.add("National TV audiences", [Item(f"{x['event']} ({x['network']}): ", f"{_n(x['avg_viewers'])} average viewers ({x['label']})", x["source_url"])

@@ -2936,8 +2936,10 @@ if PAGE == "Renewal pack":
     else:
         prev = pack["gate_prev"]
         chg = f' That is {100 * (g["average"] / prev["average"] - 1):+.0f}% on {prev["season"]} (average {prev["average"]:,.0f}).' if prev else ""
-        fill = (f' About {g["fill_pct"]:.0f}% of the {g["capacity"]:,.0f} seats at {g["venue"]} were filled on a typical night '
-                f'(⚠️ ESTIMATE: average crowd ÷ <a href="{g["capacity_source"]}" target="_blank">published capacity</a>).') if g.get("fill_pct") else ""
+        _others = "".join(f' {k} game(s) at {v} averaged {avg:,.0f}.' for v, k, avg in g.get("other_venues", []))
+        fill = (f' At {g["venue"]}, {g["main_games"]} games averaged {g["main_average"]:,.0f}, about {g["fill_pct"]:.0f}% of its '
+                f'{g["capacity"]:,.0f} seats (⚠️ ESTIMATE: average crowd there ÷ <a href="{g["capacity_source"]}" target="_blank">published capacity</a>).'
+                + _others) if g.get("fill_pct") else _others
         explain(f'<b>{g["total"]:,}</b> people came to {g["games"]} regular-season home games in {g["season"]}, an average of '
                 f'<b>{g["average"]:,.0f}</b>.{chg} The biggest crowd was {g["biggest"]:,} on {g["biggest_date"]} against {g["biggest_opponent"]}.{fill}')
         pg = g["per_game"].assign(game=lambda d: d["date"].str[5:] + " v " + d["opponent"])
