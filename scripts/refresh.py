@@ -1,7 +1,7 @@
 """Refresh RISE from the sources that allow automatic collection, then rebuild the database.
 
     python3 scripts/refresh.py            run every job
-    python3 scripts/refresh.py news       run one job (news, pageviews, database or estimates)
+    python3 scripts/refresh.py news       run one job (news, pageviews, database, estimates or backup)
 
 Each run adds one line per job to ~/rise/logs/refresh.csv: time, job, ok or FAILED, rows changed, message.
 A job that fails is logged and the others still run. Nothing here needs a password or a paid key.
@@ -17,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 LOG_DIR = Path.home() / "rise" / "logs"
 LOG = LOG_DIR / "refresh.csv"
 
@@ -83,7 +84,14 @@ def job_estimates() -> tuple[int, str]:
     return len(df), f"estimates for the 7 days after {df['data_through'].iloc[0]}" if len(df) else "no page had 28 complete days"
 
 
-JOBS = {"news": job_news, "pageviews": job_pageviews, "database": job_database, "estimates": job_estimates}
+def job_backup() -> tuple[int, str]:
+    """Copy the data files and the database to the private backup repository. Runs last."""
+    import backup
+
+    return backup.run()
+
+
+JOBS = {"news": job_news, "pageviews": job_pageviews, "database": job_database, "estimates": job_estimates, "backup": job_backup}
 
 
 def main(which: list[str]) -> int:
