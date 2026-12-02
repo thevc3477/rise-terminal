@@ -2,43 +2,269 @@
   "question": "Over the next 7 days, will this team or athlete be looked up more or less than in the last 7 days, and by how much?",
   "label": "ESTIMATE",
   "trained_on": "2026-12-02",
+  "inputs": "page-view history and the game calendar (dates only)",
   "data": {
     "pages": 57,
-    "first_day": "2026-05-27",
+    "first_day": "2015-07-01",
     "last_day": "2026-11-22",
-    "daily_counts": 10260,
-    "examples": 8322,
-    "test_examples": 4788,
-    "test_from": "2026-08-21",
-    "source": "Wikimedia Analytics API (public page-view counts)"
+    "daily_counts": 175686,
+    "examples": 168213,
+    "test_examples": 59866,
+    "test_from": "2023-12-01",
+    "months_tested": 36,
+    "source": "Wikimedia Analytics API (public page-view counts); Wikipedia season pages (game dates)"
   },
   "models": {
     "simple guess: same as last week": {
-      "typical_error_pct": 37.8,
-      "big_miss_pct": 175.2,
-      "direction_right_pct": 61.9,
-      "weeks_tested": 4788
+      "typical_error_pct": 31.6,
+      "big_miss_pct": 157.4,
+      "direction_right_pct": 51.4,
+      "weeks_tested": 59866
     },
     "scikit-learn gradient boosting": {
-      "typical_error_pct": 36.9,
-      "big_miss_pct": 141.4,
-      "direction_right_pct": 63.0,
-      "weeks_tested": 4788
+      "typical_error_pct": 27.0,
+      "big_miss_pct": 124.7,
+      "direction_right_pct": 66.6,
+      "weeks_tested": 59866
     },
     "LightGBM": {
-      "typical_error_pct": 37.2,
-      "big_miss_pct": 138.9,
-      "direction_right_pct": 63.4,
-      "weeks_tested": 4788
+      "typical_error_pct": 27.1,
+      "big_miss_pct": 124.1,
+      "direction_right_pct": 66.6,
+      "weeks_tested": 59866
     }
   },
   "chosen": "scikit-learn gradient boosting",
+  "by_month": [
+    {
+      "month": "2023-12",
+      "weeks_tested": 1550,
+      "simple_guess": 20.1,
+      "model": 17.8
+    },
+    {
+      "month": "2024-01",
+      "weeks_tested": 1551,
+      "simple_guess": 27.1,
+      "model": 20.6
+    },
+    {
+      "month": "2024-02",
+      "weeks_tested": 1479,
+      "simple_guess": 42.0,
+      "model": 30.9
+    },
+    {
+      "month": "2024-03",
+      "weeks_tested": 1576,
+      "simple_guess": 49.3,
+      "model": 38.6
+    },
+    {
+      "month": "2024-04",
+      "weeks_tested": 1540,
+      "simple_guess": 90.7,
+      "model": 60.3
+    },
+    {
+      "month": "2024-05",
+      "weeks_tested": 1643,
+      "simple_guess": 38.7,
+      "model": 33.3
+    },
+    {
+      "month": "2024-06",
+      "weeks_tested": 1611,
+      "simple_guess": 34.2,
+      "model": 31.5
+    },
+    {
+      "month": "2024-07",
+      "weeks_tested": 1674,
+      "simple_guess": 36.6,
+      "model": 33.9
+    },
+    {
+      "month": "2024-08",
+      "weeks_tested": 1688,
+      "simple_guess": 38.2,
+      "model": 35.1
+    },
+    {
+      "month": "2024-09",
+      "weeks_tested": 1650,
+      "simple_guess": 32.6,
+      "model": 28.1
+    },
+    {
+      "month": "2024-10",
+      "weeks_tested": 1705,
+      "simple_guess": 44.1,
+      "model": 40.2
+    },
+    {
+      "month": "2024-11",
+      "weeks_tested": 1650,
+      "simple_guess": 32.4,
+      "model": 27.2
+    },
+    {
+      "month": "2024-12",
+      "weeks_tested": 1705,
+      "simple_guess": 22.9,
+      "model": 20.2
+    },
+    {
+      "month": "2025-01",
+      "weeks_tested": 1736,
+      "simple_guess": 28.1,
+      "model": 24.6
+    },
+    {
+      "month": "2025-02",
+      "weeks_tested": 1568,
+      "simple_guess": 27.3,
+      "model": 22.5
+    },
+    {
+      "month": "2025-03",
+      "weeks_tested": 1736,
+      "simple_guess": 23.6,
+      "model": 21.5
+    },
+    {
+      "month": "2025-04",
+      "weeks_tested": 1680,
+      "simple_guess": 66.8,
+      "model": 39.9
+    },
+    {
+      "month": "2025-05",
+      "weeks_tested": 1743,
+      "simple_guess": 50.2,
+      "model": 38.9
+    },
+    {
+      "month": "2025-06",
+      "weeks_tested": 1710,
+      "simple_guess": 30.3,
+      "model": 26.9
+    },
+    {
+      "month": "2025-07",
+      "weeks_tested": 1767,
+      "simple_guess": 32.0,
+      "model": 25.0
+    },
+    {
+      "month": "2025-08",
+      "weeks_tested": 1767,
+      "simple_guess": 25.0,
+      "model": 24.2
+    },
+    {
+      "month": "2025-09",
+      "weeks_tested": 1710,
+      "simple_guess": 31.9,
+      "model": 30.1
+    },
+    {
+      "month": "2025-10",
+      "weeks_tested": 1767,
+      "simple_guess": 31.8,
+      "model": 28.1
+    },
+    {
+      "month": "2025-11",
+      "weeks_tested": 1710,
+      "simple_guess": 17.6,
+      "model": 17.9
+    },
+    {
+      "month": "2025-12",
+      "weeks_tested": 1767,
+      "simple_guess": 16.7,
+      "model": 16.0
+    },
+    {
+      "month": "2026-01",
+      "weeks_tested": 1767,
+      "simple_guess": 15.8,
+      "model": 15.8
+    },
+    {
+      "month": "2026-02",
+      "weeks_tested": 1596,
+      "simple_guess": 22.5,
+      "model": 19.0
+    },
+    {
+      "month": "2026-03",
+      "weeks_tested": 1767,
+      "simple_guess": 23.7,
+      "model": 21.1
+    },
+    {
+      "month": "2026-04",
+      "weeks_tested": 1710,
+      "simple_guess": 50.7,
+      "model": 34.8
+    },
+    {
+      "month": "2026-05",
+      "weeks_tested": 1767,
+      "simple_guess": 36.2,
+      "model": 34.9
+    },
+    {
+      "month": "2026-06",
+      "weeks_tested": 1710,
+      "simple_guess": 27.1,
+      "model": 24.8
+    },
+    {
+      "month": "2026-07",
+      "weeks_tested": 1767,
+      "simple_guess": 28.3,
+      "model": 24.0
+    },
+    {
+      "month": "2026-08",
+      "weeks_tested": 1767,
+      "simple_guess": 36.6,
+      "model": 30.6
+    },
+    {
+      "month": "2026-09",
+      "weeks_tested": 1710,
+      "simple_guess": 39.3,
+      "model": 39.2
+    },
+    {
+      "month": "2026-10",
+      "weeks_tested": 1767,
+      "simple_guess": 27.4,
+      "model": 26.8
+    },
+    {
+      "month": "2026-11",
+      "weeks_tested": 855,
+      "simple_guess": 41.5,
+      "model": 30.1
+    }
+  ],
+  "months_won": 34,
+  "typical_miss_gap": {
+    "points": -4.6,
+    "low": -5.1,
+    "high": -4.0
+  },
+  "verdict": "better",
   "beats_simple_guess": {
     "typical_error": true,
     "big_misses": true,
     "direction": true
   },
-  "confidence": "Low",
-  "inputs": "page-view history and the game calendar (dates only)",
-  "range_80_log": 0.6308147006166296
+  "confidence": "Medium",
+  "range_80_log": 0.5431629192905905
 }

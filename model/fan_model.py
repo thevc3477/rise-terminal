@@ -9,8 +9,9 @@ WHY THIS QUESTION
     teams and athletes. The model also sees the game calendar (dates only, from Wikipedia): no scores, no statistics. Valuations (63 rows) and deal prices (7 rows) are far too few.
 
 HOW IT IS CHECKED
-    The model is trained on the earlier part of the history and tested on the following two weeks, which it has
-    never seen; then the window moves forward and the test repeats. It is compared with the simplest possible guess: "next week will look like last week". If the model
+    Month by month: for each month, the model is trained only on what came before it and tested on that month.
+    The gap to the simple guess is reported with a margin of error, and only counts as a win when the whole
+    margin is on the model's side. It is compared with the simplest possible guess: "next week will look like last week". If the model
     does not beat that guess, the report says so.
 
 Every output is an ESTIMATE. The inputs are Wikimedia's public page-view counts (source link on every row).
@@ -40,6 +41,7 @@ FEATURES = ["log_last7", "log_last14", "log_last28", "trend_7_vs_28", "trend_1_v
 # Playoff games are only counted looking back: a week ahead, nobody knows which teams will still be playing.
 SCHEDULE_FEATURES = ["games_last7", "games_next7", "playoff_last7", "days_to_next_game", "days_since_last_game"]
 ALL_FEATURES = FEATURES + SCHEDULE_FEATURES
+CURRENT_SEASON = 2026
 
 
 def load_views() -> pd.DataFrame:
@@ -48,6 +50,11 @@ def load_views() -> pd.DataFrame:
     f = f[f["metric"] == "wikipedia_pageviews"]
     wide = f.pivot_table(index="date", columns="entity", values="value")
     wide.index = pd.to_datetime(wide.index)
+    hist = OUT / "pageviews_history.csv"            # years of earlier counts, pulled once by scripts/backfill.py
+    if hist.exists():
+        h = pd.read_csv(hist).pivot_table(index="date", columns="entity", values="views")
+        h.index = pd.to_datetime(h.index)
+        wide = pd.concat([h[h.index < wide.index.min()], wide]).sort_index()
     return wide.asfreq("D")
 
 
@@ -73,7 +80,11 @@ def entity_teams() -> dict:
     return out
 
 
-def schedule_at(team_id, day: pd.Timestamp, games: dict, playoffs: dict) -> dict:
+def schedule_at(team_id, day: pd.Timestamp, games: dict, playoffs: dict, is_team: bool = True) -> dict:
+    # RISE knows which team an athlete plays for now, not where she played in earlier years (or that she was in college),
+    # so an athlete only gets her team's calendar for the current season. Earlier years are left empty, never guessed.
+    if not is_team and day.year < CURRENT_SEASON:
+        return {k: np.nan for k in SCHEDULE_FEATURES}
     d = np.datetime64(day)
     week = np.timedelta64(7, "D")
     none = np.array([], dtype="datetime64[ns]")
@@ -112,7 +123,7 @@ def build_rows(wide: pd.DataFrame, teams: set, with_target: bool = True) -> pd.D
             feats = features_at(s, day, entity in teams)
             if feats is None:
                 continue
-            feats.update(schedule_at(team_of.get(entity), day, games, playoffs))
+            feats.update(schedule_at(team_of.get(entity), day, games, playoffs, entity in teams))
             nxt = s.loc[day + pd.Timedelta(days=1): day + pd.Timedelta(days=HORIZON)]
             if with_target:
                 if len(nxt) < HORIZON or nxt.isna().any():
@@ -147,54 +158,91 @@ def measure(actual_change: np.ndarray, predicted_change: np.ndarray) -> dict:
             "weeks_tested": int(len(err))}
 
 
-def train() -> dict:
+def _median_pct(err: np.ndarray) -> float:
+    return float((np.exp(np.median(err)) - 1) * 100)
+
+
+def margin_of_error(entities: np.ndarray, err_simple: np.ndarray, err_model: np.ndarray, rounds: int = 400) -> tuple:
+    """How sure the comparison is. Whole teams and athletes are re-drawn at random (their weeks move together, so
+    re-drawing single weeks would look more certain than it is). Returns the 90% range for
+    (model typical miss - simple-guess typical miss), in percentage points. Negative means the model is better."""
+    rng = np.random.default_rng(0)
+    groups = {e: np.where(entities == e)[0] for e in np.unique(entities)}
+    names = list(groups)
+    diffs = []
+    for _ in range(rounds):
+        idx = np.concatenate([groups[n] for n in rng.choice(names, size=len(names), replace=True)])
+        diffs.append(_median_pct(err_model[idx]) - _median_pct(err_simple[idx]))
+    return float(np.quantile(diffs, 0.05)), float(np.quantile(diffs, 0.95))
+
+
+def train(max_test_months: int = 36) -> dict:
+    """Month-by-month test: for each month, train on everything before it (leaving a 7-day gap) and test on that month."""
     wide = load_views()
     teams = set(pd.read_csv(ROOT / "data" / "teams.csv")["name"])
     rows = build_rows(wide, teams)
-    days = sorted(rows["day"].unique())
-    # Walk forward: train on everything up to a date, test on the following 14 days, move on, repeat.
-    # A 7-day gap is left before each test block so no training answer overlaps a test week.
-    preds: dict = {}
-    actual = []
-    first_test = None
-    for start in range(int(len(days) * 0.4), len(days) - 7, 14):
-        cut, end = days[start], days[min(start + 14, len(days) - 1)]
-        tr = rows[rows["day"] <= cut - pd.Timedelta(days=HORIZON)]
-        te = rows[(rows["day"] > cut) & (rows["day"] <= end)]
+    rows["month"] = rows["day"].dt.to_period("M")
+    months = sorted(rows["month"].unique())
+    # need a year of history before the first test month when we have it; otherwise start 40% of the way in
+    first = 12 if len(months) >= 18 else max(1, int(len(months) * 0.4))
+    test_months = months[first:][-max_test_months:]
+    names = list(candidates())
+    per_month, parts = [], []
+    for m in test_months:
+        start = m.to_timestamp()
+        tr = rows[rows["day"] <= start - pd.Timedelta(days=HORIZON + 1)]
+        te = rows[rows["month"] == m]
         if te.empty or len(tr) < 500:
             continue
-        first_test = first_test or te["day"].min()
-        actual.append(te["target"].values)
+        y = te["target"].values
+        rec = {"entity": te["entity"].values, "y": y}
+        line = {"month": str(m), "weeks_tested": int(len(y)), "simple_guess": round(_median_pct(np.abs(y)), 1)}
         for name, model in candidates().items():
             model.fit(tr[ALL_FEATURES], tr["target"])
-            preds.setdefault(name, []).append(model.predict(te[ALL_FEATURES]))
-    y = np.concatenate(actual)
-    down_share = float((y[np.abs(y) > np.log(1.10)] < 0).mean())
+            rec[name] = model.predict(te[ALL_FEATURES])
+            line[name] = round(_median_pct(np.abs(y - rec[name])), 1)
+        per_month.append(line)
+        parts.append(rec)
+    y = np.concatenate([p["y"] for p in parts])
+    ents = np.concatenate([p["entity"] for p in parts])
+    preds = {n: np.concatenate([p[n] for p in parts]) for n in names}
+    moved = np.abs(y) > np.log(1.10)
+    down_share = float((y[moved] < 0).mean())
     report = {"question": "Over the next 7 days, will this team or athlete be looked up more or less than in the last 7 days, and by how much?",
               "label": "ESTIMATE", "trained_on": date.today().isoformat(),
+              "inputs": "page-view history and the game calendar (dates only)",
               "data": {"pages": int(wide.shape[1]), "first_day": str(wide.index.min().date()), "last_day": str(wide.index.max().date()),
                        "daily_counts": int(wide.notna().sum().sum()), "examples": len(rows), "test_examples": int(len(y)),
-                       "test_from": str(pd.Timestamp(first_test).date()),
-                       "source": "Wikimedia Analytics API (public page-view counts)"},
+                       "test_from": str(test_months[0].to_timestamp().date()), "months_tested": len(per_month),
+                       "source": "Wikimedia Analytics API (public page-view counts); Wikipedia season pages (game dates)"},
               "models": {"simple guess: same as last week": measure(y, np.zeros(len(y)))}}
     # "same as last week" names no direction, so the fair direction yardstick is "always guess the more common one"
     report["models"]["simple guess: same as last week"]["direction_right_pct"] = round(max(down_share, 1 - down_share) * 100, 1)
-    for name, p in preds.items():
-        report["models"][name] = measure(y, np.concatenate(p))
-    best = min(preds, key=lambda n: report["models"][n]["typical_error_pct"])
+    for name in names:
+        report["models"][name] = measure(y, preds[name])
+    best = min(names, key=lambda n: report["models"][n]["typical_error_pct"])
     base, mine = report["models"]["simple guess: same as last week"], report["models"][best]
+    lo, hi = margin_of_error(ents, np.abs(y), np.abs(y - preds[best]))
+    months_won = sum(1 for line in per_month if line[best] < line["simple_guess"])
     report["chosen"] = best
-    report["beats_simple_guess"] = {"typical_error": bool(mine["typical_error_pct"] < base["typical_error_pct"]),
+    report["by_month"] = [{"month": line["month"], "weeks_tested": line["weeks_tested"], "simple_guess": line["simple_guess"],
+                           "model": line[best]} for line in per_month]
+    report["months_won"] = months_won
+    report["typical_miss_gap"] = {"points": round(mine["typical_error_pct"] - base["typical_error_pct"], 1),
+                                  "low": round(lo, 1), "high": round(hi, 1)}
+    # A win only counts when the whole margin of error is on the model's side.
+    verdict = "better" if hi < 0 else ("worse" if lo > 0 else "no real difference")
+    report["verdict"] = verdict
+    report["beats_simple_guess"] = {"typical_error": verdict == "better",
                                     "big_misses": bool(mine["big_miss_pct"] < base["big_miss_pct"]),
                                     "direction": bool(mine["direction_right_pct"] > base["direction_right_pct"])}
-    wins = sum(report["beats_simple_guess"].values())
-    # High needs a clear margin, not just a win: the typical miss must be at least a quarter smaller than the simple guess
     clear = mine["typical_error_pct"] <= 0.75 * base["typical_error_pct"]
-    some = mine["typical_error_pct"] <= 0.90 * base["typical_error_pct"]      # Medium needs at least a 10% smaller typical miss
-    report["confidence"] = "High" if (wins == 3 and clear) else ("Medium" if (wins >= 2 and some) else "Low")
-    report["inputs"] = "page-view history and the game calendar (dates only)"
-    miss = np.abs(y - np.concatenate(preds[best]))
-    report["range_80_log"] = float(np.quantile(miss, 0.8))          # 80% of misses on the test weeks were inside this
+    some = mine["typical_error_pct"] <= 0.90 * base["typical_error_pct"]
+    most_months = months_won >= 0.7 * len(per_month)
+    report["confidence"] = ("High" if verdict == "better" and clear and most_months else
+                            "Medium" if verdict == "better" and some and most_months else "Low")
+    miss = np.abs(y - preds[best])
+    report["range_80_log"] = float(np.quantile(miss, 0.8))          # 80% of misses on the test months were inside this
     final = candidates()[best].fit(rows[ALL_FEATURES], rows["target"])  # refit on everything for live use
     OUT.mkdir(parents=True, exist_ok=True)
     with MODEL_FILE.open("wb") as f:
@@ -218,7 +266,7 @@ def score() -> pd.DataFrame:
         feats = features_at(wide[entity], last, entity in teams)
         if feats is None:
             continue                                   # not enough recent days: no estimate rather than a guess
-        feats.update(schedule_at(team_of.get(entity), last, games, playoffs))
+        feats.update(schedule_at(team_of.get(entity), last, games, playoffs, entity in teams))
         change = float(saved["model"].predict(pd.DataFrame([feats])[saved["features"]])[0])
         last7 = float(np.expm1(feats["log_last7"]))
         r = saved["range_80_log"]

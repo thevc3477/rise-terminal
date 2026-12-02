@@ -2719,6 +2719,25 @@ if PAGE == "Estimates":
                            base["direction_right_pct"], mine["direction_right_pct"], lower_is_better=False)
                     + '</div>', unsafe_allow_html=True)
 
+        if rep.get("typical_miss_gap") and rep.get("by_month"):
+            gap = rep["typical_miss_gap"]
+            _verdict = {"better": "That is a real difference: the whole margin of error is on the model's side.",
+                        "worse": "That is a real difference, and it goes against the model.",
+                        "no real difference": "That is inside the margin of error, so it counts as <b>no real difference</b>."}[rep["verdict"]]
+            explain(f"<b>Month by month.</b> For each of the last {len(rep['by_month'])} months, the model was trained only on what came "
+                    f"before that month, then tested on it. Its typical miss was {abs(gap['points']):.1f} points "
+                    f"{'smaller' if gap['points'] < 0 else 'larger'} than the simple guess (margin of error: {gap['low']:+.1f} to {gap['high']:+.1f}). "
+                    f"{_verdict} The model had the smaller typical miss in {rep['months_won']} of {len(rep['by_month'])} months.")
+            bm = pd.DataFrame(rep["by_month"]).rename(columns={"simple_guess": "Simple guess", "model": "Model"})
+            bm = bm.melt(id_vars=["month"], value_vars=["Simple guess", "Model"], var_name="Who", value_name="Typical miss (%)")
+            st.altair_chart(
+                alt.Chart(bm).mark_line(point=True).encode(
+                    x=alt.X("month:N", title=None, axis=alt.Axis(labelAngle=-60)),
+                    y=alt.Y("Typical miss (%):Q", title="Typical miss (%), lower is better"),
+                    color=alt.Color("Who:N", title=None, scale=alt.Scale(domain=["Simple guess", "Model"], range=["#b9d1f0", "#e2b354"])),
+                    tooltip=["month", "Who", "Typical miss (%)"]).properties(height=280),
+                use_container_width=True)
+
         st.markdown("#### What it is built on")
         d = rep["data"]
         st.markdown(f'<div class="rise-items"><div class="rise-item"><div class="t">Data</div><div class="w">{d["daily_counts"]:,} daily page-view '
@@ -2730,8 +2749,8 @@ if PAGE == "Estimates":
                     f're-scored {est["scored_on"].iloc[0]}. It looks at the last 28 days of each page (the level, the trend, how '
                     f'recent the last spike was) and at how many games the team has just played and has coming up.</div><div class="m">⚠️ ESTIMATE · Confidence {conf}</div></div>'
                     f'<div class="rise-item"><div class="t">What it cannot see</div><div class="w">Trades, injuries, big performances and news '
-                    f'drive most spikes, and none of them are in the model. It also has only one season of history. Both improve as more '
-                    f'data arrives each day.</div><div class="m">Confidence will only be raised when the test results earn it.</div></div></div>',
+                    f'drive most spikes, and none of them are in the model. So single weeks can still be far off, which is why '
+                    f'every estimate is shown as a range.</div><div class="m">Confidence will only be raised when the test results earn it.</div></div></div>',
                     unsafe_allow_html=True)
         export_button(est, "fan_estimates")
         st.caption("These are model estimates from public page-view counts. They are not facts, not forecasts of value, and not "

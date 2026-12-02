@@ -54,6 +54,8 @@ def run() -> tuple[int, str]:
     for f in sorted((ROOT / "data").glob("*.csv")):
         if not f.name.startswith("_"):
             n += copy_into(f, BACKUP / "data")
+    for name in ("pageviews_history.csv", "pageviews_history_sources.csv"):       # large, but it never changes after the first copy
+        n += copy_into(HOME_RISE / "data" / name, BACKUP / "history")
     for name in ("fan_estimates.csv", "fan_model_report.json"):
         n += copy_into(HOME_RISE / "data" / name, BACKUP / "model")
     n += copy_into(HOME_RISE / "logs" / "refresh.csv", BACKUP / "logs")

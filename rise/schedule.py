@@ -25,6 +25,23 @@ MONTHS = {m: i for i, m in enumerate(["January", "February", "March", "April", "
                                       "October", "November", "December"], 1)}
 
 
+# A franchise that played under another name: (first year, last year, name then). Used only to find the right page.
+FORMER_NAMES = {"Las Vegas Aces": [(2014, 2017, "San Antonio Stars")], "Dallas Wings": [(2010, 2015, "Tulsa Shock")]}
+
+
+def page_title(team: dict, year: int):
+    """The Wikipedia season page for this team and year, or None when the team did not exist yet."""
+    for first, last, name in FORMER_NAMES.get(team["name"], []):
+        if first <= year <= last:
+            return f"{year} {name} season"
+    try:
+        if year < int(float(team.get("start_year") or 0)):
+            return None
+    except ValueError:
+        pass
+    return f"{year} {team['name']} season"
+
+
 def parse_games(wikitext: str, year: int) -> list[dict]:
     """[{date, home_away, opponent, phase}] from a '<year> <team> season' page."""
     out = []
@@ -33,7 +50,7 @@ def parse_games(wikitext: str, year: int) -> list[dict]:
         body = block.split("{{WNBA game log end", 1)[0]
         phase = "preseason" if "pre-season=yes" in head or "preseason=yes" in head else ("playoffs" if "playoff" in head else "regular season")
         for row in re.split(r"\n\|-", body)[1:]:
-            cells = [c.strip() for c in re.split(r"\n\|", row)[1:]]
+            cells = [c.strip() for c in re.split(r"\|\||\n\|", row)[1:]]     # one cell per line (newer pages) or "||" on one line (older)
             if len(cells) < 3:
                 continue
             when = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", r"\1", cells[1])        # "[[Cup|June 4]]" -> "June 4"
@@ -68,7 +85,8 @@ def fetch_page(title: str, session=None, tries: int = 4) -> tuple[str, str]:
     raise RuntimeError(f"Wikipedia kept asking RISE to slow down for {title!r}")
 
 
-def update_games(years: list[int] = None, teams_path: Path = None, out_path: Path = GAMES_CSV, session=None, pause: float = 1.5) -> dict:
+def update_games(years: list[int] = None, teams_path: Path = None, out_path: Path = GAMES_CSV, session=None, pause: float = 1.5,
+                 progress=None) -> dict:
     """Refresh the game calendar for every team, for the given seasons (default: this year and next)."""
     years = years or [date.today().year, date.today().year + 1]
     with (teams_path or ROOT / "data" / "teams.csv").open(newline="", encoding="utf-8-sig") as f:
@@ -81,8 +99,12 @@ def update_games(years: list[int] = None, teams_path: Path = None, out_path: Pat
     fresh, pages, missing = [], 0, []
     for year in years:
         for t in teams:
-            title = f"{year} {t['name']} season"
+            title = page_title(t, year)
+            if title is None:
+                continue
             text, url = fetch_page(title, session)
+            if progress:
+                progress(f"calendar: {title}: {'read' if text else 'no page'}")
             time.sleep(pause)
             if not text:
                 missing.append(title)
