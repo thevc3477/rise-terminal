@@ -2652,9 +2652,11 @@ if PAGE == "Estimates":
         base = rep["models"]["simple guess: same as last week"]
         mine = rep["models"][rep["chosen"]]
         explain("<b>The question:</b> over the next 7 days, will this team or athlete be looked up on Wikipedia more or less than in the "
-                "last 7 days? A computer model answers from the page-view history alone. Every number on this page is an "
+                "last 7 days? A computer model answers from the page-view history and the game calendar. Every number on this page is an "
                 "<b>ESTIMATE</b>, never a fact.")
-        conf_text = {"Low": "In testing, the model did <b>not</b> beat the simple guess that next week will look like last week. "
+        _edge = ("was only <b>slightly</b> better than" if mine["typical_error_pct"] < base["typical_error_pct"]
+                 else "did <b>not</b> beat")
+        conf_text = {"Low": f"In testing, the model {_edge} the simple guess that next week will look like last week. "
                             "Treat these as a rough indication only.",
                      "Medium": "In testing, the model beat the simple guess on most measures, but not all.",
                      "High": "In testing, the model beat the simple guess on every measure."}[conf]
@@ -2702,14 +2704,15 @@ if PAGE == "Estimates":
         st.markdown("#### What it is built on")
         d = rep["data"]
         st.markdown(f'<div class="rise-items"><div class="rise-item"><div class="t">Data</div><div class="w">{d["daily_counts"]:,} daily page-view '
-                    f'counts for {d["pages"]} teams and athletes, {d["first_day"]} to {d["last_day"]}. Nothing else goes in: no game results, '
-                    f'no follower counts, no news.</div><div class="m">✅ Confirmed · Official · '
-                    f'<a href="https://wikimedia.org/api/rest_v1/" target="_blank">Wikimedia page-view API</a></div></div>'
+                    f'counts for {d["pages"]} teams and athletes, {d["first_day"]} to {d["last_day"]}, plus the dates of each team\'s games. '
+                    f'No scores, no player statistics, no follower counts, no news.</div><div class="m">✅ Confirmed · '
+                    f'<a href="https://wikimedia.org/api/rest_v1/" target="_blank">Wikimedia page-view API</a> · '
+                    f'<a href="https://en.wikipedia.org/wiki/2026_WNBA_season" target="_blank">Wikipedia season pages</a></div></div>'
                     f'<div class="rise-item"><div class="t">Model</div><div class="w">{rep["chosen"]}, trained {rep["trained_on"]} and '
-                    f're-scored {est["scored_on"].iloc[0]}. It looks at the last 28 days of each page: the level, the trend, and how '
-                    f'recent the last spike was.</div><div class="m">⚠️ ESTIMATE · Confidence {conf}</div></div>'
-                    f'<div class="rise-item"><div class="t">What it cannot see</div><div class="w">Games, trades, injuries and news drive '
-                    f'most spikes, and none of them are in the model yet. It also has only one season of history. Both improve as more '
+                    f're-scored {est["scored_on"].iloc[0]}. It looks at the last 28 days of each page (the level, the trend, how '
+                    f'recent the last spike was) and at how many games the team has just played and has coming up.</div><div class="m">⚠️ ESTIMATE · Confidence {conf}</div></div>'
+                    f'<div class="rise-item"><div class="t">What it cannot see</div><div class="w">Trades, injuries, big performances and news '
+                    f'drive most spikes, and none of them are in the model. It also has only one season of history. Both improve as more '
                     f'data arrives each day.</div><div class="m">Confidence will only be raised when the test results earn it.</div></div></div>',
                     unsafe_allow_html=True)
         export_button(est, "fan_estimates")

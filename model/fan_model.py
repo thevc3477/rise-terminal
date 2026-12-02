@@ -6,7 +6,7 @@ QUESTION
 
 WHY THIS QUESTION
     It is the only thing in RISE with enough history to test a prediction: about 10,000 daily counts for 57
-    teams and athletes. Valuations (63 rows) and deal prices (7 rows) are far too few.
+    teams and athletes. The model also sees the game calendar (dates only, from Wikipedia): no scores, no statistics. Valuations (63 rows) and deal prices (7 rows) are far too few.
 
 HOW IT IS CHECKED
     The model is trained on the earlier part of the history and tested on the following two weeks, which it has
@@ -36,6 +36,10 @@ MODEL_FILE, REPORT_FILE, SCORES_FILE = OUT / "fan_model.pkl", OUT / "fan_model_r
 HORIZON = 7
 FEATURES = ["log_last7", "log_last14", "log_last28", "trend_7_vs_28", "trend_1_vs_7", "spike_7", "volatility_28",
             "weekday", "is_team", "days_since_peak"]
+# The game calendar. Regular-season dates are published months ahead, so "games in the next 7 days" is fair to use.
+# Playoff games are only counted looking back: a week ahead, nobody knows which teams will still be playing.
+SCHEDULE_FEATURES = ["games_last7", "games_next7", "playoff_last7", "days_to_next_game", "days_since_last_game"]
+ALL_FEATURES = FEATURES + SCHEDULE_FEATURES
 
 
 def load_views() -> pd.DataFrame:
@@ -45,6 +49,40 @@ def load_views() -> pd.DataFrame:
     wide = f.pivot_table(index="date", columns="entity", values="value")
     wide.index = pd.to_datetime(wide.index)
     return wide.asfreq("D")
+
+
+def load_calendar() -> tuple[dict, dict]:
+    """({team_id: sorted game days}, {team_id: playoff game days}) and nothing else: no scores, no statistics."""
+    path = ROOT / "data" / "games.csv"
+    if not path.exists():
+        return {}, {}
+    g = pd.read_csv(path)
+    g["date"] = pd.to_datetime(g["date"])
+    games = {t: np.sort(d["date"].values) for t, d in g.groupby("team_id")}
+    playoffs = {t: np.sort(d["date"].values) for t, d in g[g["phase"] == "playoffs"].groupby("team_id")}
+    ahead = {t: np.sort(d["date"].values) for t, d in g[g["phase"] != "playoffs"].groupby("team_id")}   # known in advance
+    return {"all": games, "playoffs": playoffs, "ahead": ahead}, playoffs
+
+
+def entity_teams() -> dict:
+    """Which team's calendar applies to each page: a team's own, or the team an athlete plays for."""
+    teams = pd.read_csv(ROOT / "data" / "teams.csv")
+    ath = pd.read_csv(ROOT / "data" / "athletes.csv")
+    out = dict(zip(teams["name"], teams["id"]))
+    out.update({n: t for n, t in zip(ath["name"], ath["team_id"]) if isinstance(t, str)})
+    return out
+
+
+def schedule_at(team_id, day: pd.Timestamp, games: dict, playoffs: dict) -> dict:
+    d = np.datetime64(day)
+    week = np.timedelta64(7, "D")
+    none = np.array([], dtype="datetime64[ns]")
+    gd, pd_, fut = games["all"].get(team_id, none), games["playoffs"].get(team_id, none), games["ahead"].get(team_id, none)
+    nxt, prev = fut[fut > d], gd[gd <= d]
+    return {"games_last7": int(((gd > d - week) & (gd <= d)).sum()), "games_next7": int(((fut > d) & (fut <= d + week)).sum()),
+            "playoff_last7": int(((pd_ > d - week) & (pd_ <= d)).sum()),
+            "days_to_next_game": min(60, int((nxt[0] - d) / np.timedelta64(1, "D"))) if len(nxt) else 60,
+            "days_since_last_game": min(60, int((d - prev[-1]) / np.timedelta64(1, "D"))) if len(prev) else 60}
 
 
 def features_at(series: pd.Series, day: pd.Timestamp, is_team: bool):
@@ -66,12 +104,15 @@ def features_at(series: pd.Series, day: pd.Timestamp, is_team: bool):
 
 def build_rows(wide: pd.DataFrame, teams: set, with_target: bool = True) -> pd.DataFrame:
     rows = []
+    games, playoffs = load_calendar()
+    team_of = entity_teams()
     for entity in wide.columns:
         s = wide[entity]
         for day in s.index[27:]:
             feats = features_at(s, day, entity in teams)
             if feats is None:
                 continue
+            feats.update(schedule_at(team_of.get(entity), day, games, playoffs))
             nxt = s.loc[day + pd.Timedelta(days=1): day + pd.Timedelta(days=HORIZON)]
             if with_target:
                 if len(nxt) < HORIZON or nxt.isna().any():
@@ -125,8 +166,8 @@ def train() -> dict:
         first_test = first_test or te["day"].min()
         actual.append(te["target"].values)
         for name, model in candidates().items():
-            model.fit(tr[FEATURES], tr["target"])
-            preds.setdefault(name, []).append(model.predict(te[FEATURES]))
+            model.fit(tr[ALL_FEATURES], tr["target"])
+            preds.setdefault(name, []).append(model.predict(te[ALL_FEATURES]))
     y = np.concatenate(actual)
     down_share = float((y[np.abs(y) > np.log(1.10)] < 0).mean())
     report = {"question": "Over the next 7 days, will this team or athlete be looked up more or less than in the last 7 days, and by how much?",
@@ -147,13 +188,17 @@ def train() -> dict:
                                     "big_misses": bool(mine["big_miss_pct"] < base["big_miss_pct"]),
                                     "direction": bool(mine["direction_right_pct"] > base["direction_right_pct"])}
     wins = sum(report["beats_simple_guess"].values())
-    report["confidence"] = "Low" if wins <= 1 else ("Medium" if wins == 2 else "High")
+    # High needs a clear margin, not just a win: the typical miss must be at least a quarter smaller than the simple guess
+    clear = mine["typical_error_pct"] <= 0.75 * base["typical_error_pct"]
+    some = mine["typical_error_pct"] <= 0.90 * base["typical_error_pct"]      # Medium needs at least a 10% smaller typical miss
+    report["confidence"] = "High" if (wins == 3 and clear) else ("Medium" if (wins >= 2 and some) else "Low")
+    report["inputs"] = "page-view history and the game calendar (dates only)"
     miss = np.abs(y - np.concatenate(preds[best]))
     report["range_80_log"] = float(np.quantile(miss, 0.8))          # 80% of misses on the test weeks were inside this
-    final = candidates()[best].fit(rows[FEATURES], rows["target"])  # refit on everything for live use
+    final = candidates()[best].fit(rows[ALL_FEATURES], rows["target"])  # refit on everything for live use
     OUT.mkdir(parents=True, exist_ok=True)
     with MODEL_FILE.open("wb") as f:
-        pickle.dump({"model": final, "features": FEATURES, "name": best, "range_80_log": report["range_80_log"],
+        pickle.dump({"model": final, "features": ALL_FEATURES, "name": best, "range_80_log": report["range_80_log"],
                      "confidence": report["confidence"]}, f)
     REPORT_FILE.write_text(json.dumps(report, indent=2))
     return report
@@ -166,11 +211,14 @@ def score() -> pd.DataFrame:
     wide = load_views()
     teams = set(pd.read_csv(ROOT / "data" / "teams.csv")["name"])
     last = wide.index.max()
+    games, playoffs = load_calendar()
+    team_of = entity_teams()
     out = []
     for entity in wide.columns:
         feats = features_at(wide[entity], last, entity in teams)
         if feats is None:
             continue                                   # not enough recent days: no estimate rather than a guess
+        feats.update(schedule_at(team_of.get(entity), last, games, playoffs))
         change = float(saved["model"].predict(pd.DataFrame([feats])[saved["features"]])[0])
         last7 = float(np.expm1(feats["log_last7"]))
         r = saved["range_80_log"]

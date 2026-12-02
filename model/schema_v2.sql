@@ -108,6 +108,9 @@ CREATE TABLE events (id TEXT PRIMARY KEY, name TEXT, city TEXT, date TEXT, type 
   confidence TEXT NOT NULL, as_of_date TEXT, note TEXT, source_id INTEGER NOT NULL REFERENCES sources(id));
 CREATE TABLE local_partners (id TEXT PRIMARY KEY, name TEXT, city TEXT, type TEXT, focus_area TEXT, industry TEXT, website TEXT,
   confidence TEXT NOT NULL, as_of_date TEXT, note TEXT, source_id INTEGER NOT NULL REFERENCES sources(id));
+-- Game calendar only: dates and opponents. No scores or statistics are stored anywhere in RISE.
+CREATE TABLE games (id TEXT PRIMARY KEY, team_id TEXT REFERENCES teams(id), date TEXT, home_away TEXT, opponent TEXT, phase TEXT,
+  confidence TEXT NOT NULL, as_of_date TEXT, note TEXT, source_id INTEGER NOT NULL REFERENCES sources(id));
 CREATE TABLE news_items (id TEXT PRIMARY KEY, date TEXT, headline TEXT, category TEXT, entity_type TEXT, entity TEXT, image_url TEXT,
   why_it_matters TEXT,            -- one line for investors
   why_is_automatic INTEGER,       -- 1 = written by rule from the tags, 0 = written by hand

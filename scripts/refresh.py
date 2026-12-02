@@ -62,6 +62,16 @@ def job_pageviews() -> tuple[int, str]:
     return out["added"] + out["updated"], f"{start} to {end}, {out['articles']} pages" + (f", {len(out['missing'])} missing" if out["missing"] else "")
 
 
+def job_schedule() -> tuple[int, str]:
+    """Game dates from Wikipedia's team season pages (official API). Checked once a week: schedules rarely change."""
+    from rise.schedule import GAMES_CSV, update_games
+
+    if GAMES_CSV.exists() and date.today().weekday() != 0:
+        return 0, "skipped: the game calendar is checked on Mondays"
+    out = update_games()
+    return abs(out["changed"]), f"{out['games']} games from {out['pages']} season pages" + (f"; {len(out['missing'])} pages not published yet" if out["missing"] else "")
+
+
 def job_database() -> tuple[int, str]:
     """Rebuild ~/rise/data/rise.db from the CSVs. Rows without a source link are refused, never loaded."""
     sys.path.insert(0, str(ROOT / "model"))
@@ -91,7 +101,7 @@ def job_backup() -> tuple[int, str]:
     return backup.run()
 
 
-JOBS = {"news": job_news, "pageviews": job_pageviews, "database": job_database, "estimates": job_estimates, "backup": job_backup}
+JOBS = {"news": job_news, "pageviews": job_pageviews, "schedule": job_schedule, "database": job_database, "estimates": job_estimates, "backup": job_backup}
 
 
 def main(which: list[str]) -> int:

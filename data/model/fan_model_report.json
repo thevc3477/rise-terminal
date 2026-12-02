@@ -20,24 +20,25 @@
       "weeks_tested": 4788
     },
     "scikit-learn gradient boosting": {
-      "typical_error_pct": 42.2,
-      "big_miss_pct": 143.4,
-      "direction_right_pct": 60.1,
+      "typical_error_pct": 36.9,
+      "big_miss_pct": 141.4,
+      "direction_right_pct": 63.0,
       "weeks_tested": 4788
     },
     "LightGBM": {
-      "typical_error_pct": 43.1,
-      "big_miss_pct": 142.7,
-      "direction_right_pct": 60.0,
+      "typical_error_pct": 37.2,
+      "big_miss_pct": 138.9,
+      "direction_right_pct": 63.4,
       "weeks_tested": 4788
     }
   },
   "chosen": "scikit-learn gradient boosting",
   "beats_simple_guess": {
-    "typical_error": false,
+    "typical_error": true,
     "big_misses": true,
-    "direction": false
+    "direction": true
   },
   "confidence": "Low",
-  "range_80_log": 0.6726631182007135
+  "inputs": "page-view history and the game calendar (dates only)",
+  "range_80_log": 0.6308147006166296
 }

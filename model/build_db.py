@@ -204,6 +204,13 @@ def build(db_path: Path) -> dict:
             if sid:
                 put(table, [rename.get(c, c) for c in cols] + ["confidence", "as_of_date", "note", "source_id"],
                     [(num(r.get(c)) if c in numeric else (r.get(c) or None)) for c in cols] + [r["label"], r.get("as_of_date") or None, r.get("note") or None, sid])
+    if (ROOT / "data" / "games.csv").exists():
+        for r in rows("games"):
+            sid = source(r, "games")
+            if sid:
+                put("games", ["id", "team_id", "date", "home_away", "opponent", "phase", "confidence", "as_of_date", "note", "source_id"],
+                    [r["id"], r["team_id"], r["date"], r["home_away"], r["opponent"], r["phase"], r["label"], r["as_of_date"], r["note"], sid])
+
     # ---- the news tape: tags, who is named, dollar figures and related deals, all read from the headline
     import pandas as pd
     from rise.newsintel import Names, enrich
