@@ -21,6 +21,8 @@ DROP TABLE IF EXISTS athletes;
 DROP TABLE IF EXISTS activation_metrics;
 DROP TABLE IF EXISTS fan_interest;
 DROP TABLE IF EXISTS arenas;
+DROP TABLE IF EXISTS transactions;
+DROP TABLE IF EXISTS team_revenue;
 DROP TABLE IF EXISTS valuations;
 DROP TABLE IF EXISTS deals;
 DROP TABLE IF EXISTS owners;
@@ -47,7 +49,7 @@ CREATE TABLE teams (
   as_of_date    TEXT,
   source_url    TEXT NOT NULL,
   source_date   TEXT,
-  label         TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label         TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note          TEXT
 );
 
@@ -61,7 +63,7 @@ CREATE TABLE owners (
   as_of_date     TEXT,
   source_url     TEXT NOT NULL,
   source_date    TEXT,
-  label          TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label          TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note           TEXT
 );
 
@@ -80,7 +82,7 @@ CREATE TABLE deals (
   as_of_date  TEXT,
   source_url  TEXT NOT NULL,
   source_date TEXT,
-  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note        TEXT,
   CHECK (team_id IS NOT NULL OR league IS NOT NULL)
 );
@@ -94,7 +96,43 @@ CREATE TABLE valuations (
   as_of_date  TEXT,
   source_url  TEXT NOT NULL,
   source_date TEXT,
-  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
+  note        TEXT
+);
+
+CREATE TABLE transactions (
+  id          TEXT PRIMARY KEY,
+  team_id     TEXT REFERENCES teams(id),      -- blank for an expansion team RISE does not track yet
+  date        TEXT NOT NULL,
+  deal_type   TEXT NOT NULL,
+  buyer       TEXT NOT NULL,
+  seller      TEXT,
+  stake_pct   NUMERIC,            -- NULL when not published; never filled in
+  price_usd   NUMERIC,
+  implied_valuation_usd NUMERIC,  -- only when the source itself states a valuation
+  valuation_basis TEXT,
+  co_investors TEXT,
+  control     TEXT,
+  status      TEXT NOT NULL,
+  scope       TEXT,               -- 'combined with NBA team' when the figures cover an NBA team too
+  as_of_date  TEXT,
+  source_url  TEXT NOT NULL,
+  source_date TEXT,
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
+  note        TEXT
+);
+
+CREATE TABLE team_revenue (
+  id          TEXT PRIMARY KEY,
+  team_id     TEXT REFERENCES teams(id),      -- blank = league-wide
+  outlet      TEXT NOT NULL,
+  year        INTEGER NOT NULL,
+  revenue_usd NUMERIC,
+  operating_income_usd NUMERIC,
+  as_of_date  TEXT,
+  source_url  TEXT NOT NULL,
+  source_date TEXT,
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note        TEXT
 );
 
@@ -107,7 +145,7 @@ CREATE TABLE arenas (
   as_of_date            TEXT,
   source_url            TEXT NOT NULL,
   source_date           TEXT,
-  label                 TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label                 TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note                  TEXT
 );
 
@@ -120,7 +158,7 @@ CREATE TABLE fan_interest (
   as_of_date  TEXT,
   source_url  TEXT NOT NULL,
   source_date TEXT,
-  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note        TEXT
 );
 
@@ -134,7 +172,7 @@ CREATE TABLE activation_metrics (
   as_of_date     TEXT,
   source_url     TEXT NOT NULL,
   source_date    TEXT,
-  label          TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label          TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note           TEXT
 );
 
@@ -148,7 +186,7 @@ CREATE TABLE athletes (
   as_of_date       TEXT,
   source_url       TEXT NOT NULL,
   source_date      TEXT,
-  label            TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label            TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note             TEXT,
   CHECK (salary_usd IS NULL OR label = 'Reported')
 );
@@ -165,7 +203,7 @@ CREATE TABLE athlete_deals (
   as_of_date  TEXT,
   source_url  TEXT NOT NULL,
   source_date TEXT,
-  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note        TEXT
 );
 
@@ -178,7 +216,7 @@ CREATE TABLE athlete_cited_values (
   as_of_date  TEXT,
   source_url  TEXT NOT NULL,
   source_date TEXT,
-  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note        TEXT
 );
 
@@ -224,7 +262,7 @@ CREATE TABLE local_partners (
   as_of_date  TEXT NOT NULL,
   source_url  TEXT NOT NULL,
   source_date TEXT,
-  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note        TEXT
 );
 
@@ -236,7 +274,7 @@ CREATE TABLE athlete_city_ties (
   as_of_date  TEXT NOT NULL,
   source_url  TEXT NOT NULL,
   source_date TEXT,
-  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note        TEXT
 );
 
@@ -250,7 +288,7 @@ CREATE TABLE events (
   as_of_date  TEXT NOT NULL,
   source_url  TEXT NOT NULL,
   source_date TEXT,
-  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note        TEXT
 );
 
@@ -269,7 +307,7 @@ CREATE TABLE expansion (
   as_of_date        TEXT NOT NULL,
   source_url        TEXT NOT NULL,
   source_date       TEXT,
-  label             TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label             TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note              TEXT
 );
 
@@ -289,7 +327,7 @@ CREATE TABLE news_items (
   as_of_date  TEXT,
   source_url  TEXT NOT NULL,
   source_date TEXT,
-  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note        TEXT
 );
 
@@ -307,7 +345,7 @@ CREATE TABLE influencers (
   as_of_date  TEXT NOT NULL,
   source_url  TEXT NOT NULL,
   source_date TEXT,
-  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note        TEXT
 );
 
@@ -331,7 +369,7 @@ CREATE TABLE campaign_results (
   as_of_date    TEXT NOT NULL,
   source_url    TEXT NOT NULL,
   source_date   TEXT,
-  label         TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label         TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note          TEXT
 );
 
@@ -348,7 +386,7 @@ CREATE TABLE arena_facts (
   as_of_date  TEXT NOT NULL,
   source_url  TEXT NOT NULL,
   source_date TEXT,
-  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note        TEXT
 );
 
@@ -365,7 +403,7 @@ CREATE TABLE tv_audiences (
   as_of_date        TEXT NOT NULL,
   source_url        TEXT NOT NULL,
   source_date       TEXT,
-  label             TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label             TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note              TEXT
 );
 
@@ -380,6 +418,6 @@ CREATE TABLE trends (
   as_of_date    TEXT NOT NULL,
   source_url    TEXT NOT NULL,
   source_date   TEXT,
-  label         TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','ESTIMATE')),
+  label         TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
   note          TEXT
 );

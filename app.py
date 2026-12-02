@@ -27,6 +27,7 @@ from rise.brief import to_markdown, to_pdf
 from rise.changes import changed_since, watch_hits
 from rise.newsintel import GROUPS as TAPE_GROUPS, TAGS as TAPE_TAGS, Names as TapeNames, enrich as enrich_news, money_moves, _usd as tape_usd
 from rise.sources import tier as source_tier
+from rise.finance import METHOD as MULT_METHOD, deal_multiple, multiples as revenue_multiples
 import html as _html
 import hashlib
 import json
@@ -50,7 +51,7 @@ from rise import reports
 from rise.pricing import combined_deals, find_comparables, position, range_summary
 from rise.tables import EXPANSION_STATUSES, INDUSTRIES, LABELS, NEWS_CATEGORIES, TABLES, load_order
 
-LABEL_BADGE = {"Confirmed": "✅ Confirmed", "Reported": "📰 Reported", "ESTIMATE": "⚠️ ESTIMATE"}
+LABEL_BADGE = {"Confirmed": "✅ Confirmed", "Reported": "📰 Reported", "Rumor": "💬 Rumor", "ESTIMATE": "⚠️ ESTIMATE"}
 
 
 def label_tier(r) -> str:
@@ -740,6 +741,7 @@ a.rise-news:hover {border-color: #e2b354;}
 .rise-tape .tier.off {background: #e2b354; color: #3a4a68;}
 .rise-tape .tier.nws {background: #2b3750; color: #b9d1f0;}
 .rise-panel {background: #445478; border: 1px solid #5a6c93; border-radius: 8px; padding: .4rem 1.2rem;}
+.rise-panel.wide .rise-rank {grid-template-columns: 15rem 1fr 5rem 11rem;}
 .rise-move {display: grid; grid-template-columns: 2rem 8rem 1fr; gap: 1rem; align-items: start; padding: .8rem 0; border-bottom: 1px solid #4d5f86;}
 .rise-move:last-child {border-bottom: none;}
 .rise-move .n {color: #b9d1f0; font-weight: 700; padding-top: .35rem;}
@@ -759,6 +761,7 @@ a.rise-news:hover {border-color: #e2b354;}
 .rise-est .v span {display: block; font-weight: 400; font-size: .66rem; color: #b9d1f0;}
 .rise-est .x {text-align: right; font-weight: 700; white-space: nowrap;}
 @media (max-width: 900px) {.rise-est {grid-template-columns: 1fr 1fr;}}
+.rise-item.lab-Rumor {border-left: 3px solid #ff9d94;} .rise-item.lab-Confirmed {border-left: 3px solid #7fe3a8;} .rise-item.lab-Reported {border-left: 3px solid #e2b354;}
 .rise-items {display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: .7rem; margin: .3rem 0 .6rem;}
 .rise-item {background: #445478; border: 1px solid #5a6c93; border-radius: 8px; padding: .8rem 1rem;}
 .rise-item .t {font-weight: 700; color: #ede5e0; font-size: 1rem; line-height: 1.3;}
@@ -807,7 +810,7 @@ NAV = {
     "Ask RISE": ["Ask RISE"],
     "Teams": ["Teams", "Team profile", "Arenas", "Fan interest", "Estimates"],
     "Athletes": ["Athletes", "Athlete profile", "Athlete deals", "Athlete value"],
-    "Owners & value": ["Valuations", "Valuation gaps", "Owners", "Owner map", "Expansion"],
+    "Owners & value": ["Transactions", "Valuations", "Multiples", "Valuation gaps", "Owners", "Owner map", "Expansion"],
     "Deals": ["Deals", "Industries"],
     "Campaign tools": ["Planner", "Find sponsors", "Campaign results", "Brand fit", "Who to follow", "Reports"],
     "Data": ["Add or edit data", "Install update", "Sources", "Data checks"],
@@ -817,7 +820,7 @@ if IS_WEB:      # the shared web page is view-only: no data editing or update to
 MENU = {"": ["Home", "News", "Ask RISE"], "Explore": ["Teams", "Athletes", "Owners & value", "Deals"],
         "Plan": ["Campaign tools"], "Admin": ["Data"] if not IS_WEB else []}
 SECTION_OF = {n: sec for sec, names in NAV.items() for n in names}
-TAB_LABEL = {"Who to follow": "Influencers", "Teams": "All teams", "Athletes": "All athletes", "Deals": "Team and league deals", "Planner": "Activation planner",
+TAB_LABEL = {"Transactions": "Ownership deals", "Multiples": "Revenue multiples", "Who to follow": "Influencers", "Teams": "All teams", "Athletes": "All athletes", "Deals": "Team and league deals", "Planner": "Activation planner",
              "Activation": "Activation results", "Reports": "One-page reports", "Industries": "By industry"}
 # page title, and a one-line plain description (None = the page draws its own heading)
 PAGE_INFO = {
@@ -831,6 +834,8 @@ PAGE_INFO = {
     "Athletes": ("All athletes", "Players on record, with their team and public follower counts."),
     "Athlete deals": ("Athlete deals", "Brand deals for individual players. A blank value means the price was not disclosed."),
     "Athlete value": ("Athlete value", ""),
+    "Transactions": ("Ownership deals", ""),
+    "Multiples": ("Revenue multiples", ""),
     "Valuations": ("Team valuations", "What Sportico and Forbes say each team is worth, by year."),
     "Valuation gaps": ("Valuation gaps", "Where Sportico and Forbes disagree about the same team in the same year."),
     "Owners": ("Owners", "Who owns each team, their stake where it is public, and what else they own."),
@@ -2638,6 +2643,143 @@ def _bar_rows(df: pd.DataFrame, value_col: str, label, value_fmt, extra=None) ->
                 f'<div class="track"><div class="fill" style="width:{max(r[value_col] / top * 100, 1):.1f}%"></div></div>'
                 f'<div class="v">{value_fmt(r)}</div><div class="x">{extra(r) if extra else ""}</div></div>')
     return out.replace("$", "&#36;")
+
+
+if PAGE == "Transactions":
+    tx = view.get("transactions", pd.DataFrame())
+    explain("Every WNBA ownership deal RISE can source: who bought, from whom, how much of the team, at what price, and whether it "
+            "gave control. <b>Confirmed</b> means a party to the deal announced it. <b>Reported</b> means a named outlet reported a "
+            "done or agreed deal. <b>Rumor</b> means outlets report talks, with nothing agreed. A blank means the detail was not published.")
+    if tx.empty:
+        st.info("No ownership deals on record yet.")
+    else:
+        tx = tx.copy()
+        tx["team"] = tx["team_id"].map(dict(zip(data["teams"]["id"], data["teams"]["name"]))).fillna("New expansion team")
+        f1, f2, f3, f4 = st.columns(4)
+        t_sel = f1.multiselect("Team", sorted(tx["team"].unique()), key="tx_team")
+        k_sel = f2.multiselect("Kind of deal", sorted(tx["deal_type"].unique()), key="tx_kind")
+        l_sel = f3.multiselect("Label", [l for l in LABELS if l in set(tx["label"])], key="tx_label")
+        priced = f4.checkbox("Only deals with a published price or valuation", key="tx_priced")
+        shown = tx
+        if t_sel:
+            shown = shown[shown["team"].isin(t_sel)]
+        if k_sel:
+            shown = shown[shown["deal_type"].isin(k_sel)]
+        if l_sel:
+            shown = shown[shown["label"].isin(l_sel)]
+        if priced:
+            shown = shown[shown["price_usd"].notna() | shown["implied_valuation_usd"].notna()]
+        metric_row([("Deals on record", f"{len(shown)}"),
+                    ("With a published price or valuation", f"{int((shown['price_usd'].notna() | shown['implied_valuation_usd'].notna()).sum())}"),
+                    ("Reported", f"{int((shown['label'] == 'Reported').sum())}"),
+                    ("Confirmed", f"{int((shown['label'] == 'Confirmed').sum())}"),
+                    ("Rumor", f"{int((shown['label'] == 'Rumor').sum())}")])
+        if shown.empty:
+            st.info("No deals match these filters.")
+        else:
+            _combined = shown["scope"].eq("combined with NBA team")
+            _fig = shown["implied_valuation_usd"].fillna(shown["price_usd"])
+            chart_df = shown.assign(when=pd.to_datetime(shown["date"]),
+                                    size=_fig.where(~_combined).fillna(0),       # a combined NBA+WNBA figure is not a WNBA team figure
+                                    figure=[("combined with NBA team: " if c else "") + (_short_usd(v) if pd.notna(v) else "not published")
+                                            for v, c in zip(_fig, _combined)])
+            st.altair_chart(
+                alt.Chart(chart_df).mark_circle(opacity=0.85, stroke="#2b3750", strokeWidth=1).encode(
+                    x=alt.X("when:T", title=None),
+                    y=alt.Y("team:N", title=None, sort=sorted(chart_df["team"].unique())),
+                    size=alt.Size("size:Q", legend=None, scale=alt.Scale(range=[70, 1300])),
+                    color=alt.Color("label:N", title=None, scale=alt.Scale(domain=["Confirmed", "Reported", "Rumor"],
+                                                                         range=["#7fe3a8", "#e2b354", "#ff9d94"])),
+                    tooltip=[alt.Tooltip("date:N", title="Date"), alt.Tooltip("team:N", title="Team"), alt.Tooltip("buyer:N", title="Buyer"),
+                             alt.Tooltip("deal_type:N", title="Kind"), alt.Tooltip("figure:N", title="Valuation or price"),
+                             alt.Tooltip("label:N", title="Label")]).properties(height=max(220, 30 * chart_df["team"].nunique())),
+                use_container_width=True)
+            st.caption("Each dot is one deal. Bigger dots are bigger published valuations or prices; the smallest dots published no figure.")
+            rev_tbl = data.get("team_revenue", pd.DataFrame())
+            cards = ""
+            for _, d in shown.sort_values("date", ascending=False).iterrows():
+                facts = []
+                if pd.notna(d["stake_pct"]):
+                    facts.append(f'<span class="k">Stake</span> <b>{d["stake_pct"]:g}%</b>')
+                if pd.notna(d["price_usd"]):
+                    facts.append(f'<span class="k">Price</span> <b>{_short_usd(d["price_usd"])}</b>')
+                if pd.notna(d["implied_valuation_usd"]):
+                    basis = f' ({d["valuation_basis"]})' if isinstance(d["valuation_basis"], str) and d["valuation_basis"] != "not stated" else ""
+                    facts.append(f'<span class="k">Team valued at</span> <b>{_short_usd(d["implied_valuation_usd"])}</b>{basis}')
+                if isinstance(d["control"], str) and d["control"] in ("yes", "no"):
+                    facts.append(f'<span class="k">Control</span> <b>{"Yes" if d["control"] == "yes" else "No"}</b>')
+                combined = d.get("scope") == "combined with NBA team"
+                dm = None if combined else deal_multiple(
+                    d["team_id"], d["date"], d["implied_valuation_usd"] if pd.notna(d["implied_valuation_usd"]) else
+                    (d["price_usd"] if d["deal_type"] == "full sale" else None), rev_tbl)
+                mult = (f'<div class="w">⚠️ ESTIMATE: about <b>{dm["multiple"]:.1f}x revenue</b>'
+                        + (" if the reported price holds" if d["label"] == "Rumor" else "") + f'. {dm["method"]} '
+                        f'(<a href="{dm["revenue_source"]}" target="_blank">revenue source</a>)</div>') if dm else ""
+                who = f'{d["buyer"]}' + (f' <span class="sub">from {d["seller"]}</span>' if isinstance(d["seller"], str) and d["seller"] else "")
+                co = f'<div class="w"><span class="k">Co-investors</span> {d["co_investors"]}</div>' if isinstance(d["co_investors"], str) and d["co_investors"] else ""
+                note = f'<div class="w">{d["note"]}</div>' if isinstance(d["note"], str) and d["note"] else ""
+                cards += (f'<div class="rise-item lab-{d["label"]}"><div class="m">{d["date"]} · {d["team"]}</div>'
+                          f'<div class="t">{who}</div>'
+                          f'<div class="p"><span class="rise-pill">{d["deal_type"]}</span> <span class="rise-pill">{d["status"]}</span>'
+                          + (' <span class="rise-pill">figures include the NBA team</span>' if combined else "") + '</div>'
+                          + (f'<div class="f">{" &nbsp;·&nbsp; ".join(facts)}</div>' if facts else "") + co + mult + note
+                          + f'<div class="m">{label_tier(d)} · <a href="{d["source_url"]}" target="_blank">source</a></div></div>')
+            st.markdown(f'<div class="rise-items">{cards}</div>'.replace("$", "&#36;"), unsafe_allow_html=True)
+            export_button(shown.drop(columns=["team"]), "transactions")
+
+
+if PAGE == "Multiples":
+    mult = revenue_multiples(data["valuations"], data.get("team_revenue", pd.DataFrame()), data["teams"])
+    explain("How many times its yearly revenue each team is valued at. Team finances are private, so both numbers are an outlet's "
+            "published estimate (Sportico or Forbes). RISE only does the division, which makes every multiple here an <b>ESTIMATE</b>. "
+            f"<b>Method:</b> {MULT_METHOD}")
+    if mult.empty:
+        st.info("No team has both a published valuation and a published revenue figure yet.")
+    else:
+        m1, m2 = st.columns([1, 3])
+        yr = m1.selectbox("List year", sorted(mult["year"].unique(), reverse=True), key="mult_year")
+        outlets = sorted(mult[mult["year"] == yr]["outlet"].unique(), reverse=True)
+        ol = m2.radio("Outlet", outlets, horizontal=True, key="mult_outlet")
+        cur = mult[(mult["year"] == yr) & (mult["outlet"] == ol)].sort_values("multiple", ascending=False)
+        med = cur["multiple"].median()
+        metric_row([("Typical multiple (median)", f"{med:.1f}x"), ("Highest", f"{cur['multiple'].max():.1f}x"),
+                    ("Lowest", f"{cur['multiple'].min():.1f}x"), ("Teams", f"{len(cur)}")])
+        st.caption(f"⚠️ ESTIMATE · {ol} {yr} list: valuation ÷ revenue for the {yr - 1} season. A high multiple means buyers are paying "
+                   "for expected growth, not current revenue.")
+        st.markdown('<div class="rise-panel wide">' + _bar_rows(
+            cur, "multiple", lambda r: f'{badge(r["team_id"], r["team"], 26)} {r["team"]}', lambda r: f'{r["multiple"]:.1f}x',
+            lambda r: (f'<a href="{r["value_source"]}" target="_blank">{_short_usd(r["value_usd"])}</a> ÷ '
+                       f'<a href="{r["revenue_source"]}" target="_blank">{_short_usd(r["revenue_usd"])}</a>')) + '</div>',
+            unsafe_allow_html=True)
+        st.caption("Each row links to both published numbers: valuation ÷ revenue.")
+        both = mult[mult["year"] == yr].pivot_table(index="team", columns="outlet", values="multiple")
+        if both.shape[1] > 1:
+            st.markdown("#### Where the outlets disagree")
+            explain("The same team in the same year, by each outlet's own numbers. A wide gap means the multiple depends heavily on whose "
+                    "revenue estimate you believe.")
+            both = both.dropna()
+            both["_gap"] = both.max(axis=1) - both.min(axis=1)
+            st.markdown('<div class="rise-items">' + "".join(
+                f'<div class="rise-item"><div class="t">{t}</div><div class="f">'
+                + " &nbsp;·&nbsp; ".join(f'<span class="k">{c}</span> <b>{r[c]:.1f}x</b>' for c in both.columns if c != "_gap")
+                + f'</div><div class="m">⚠️ ESTIMATE · gap of {r["_gap"]:.1f}x</div></div>'
+                for t, r in both.sort_values("_gap", ascending=False).head(6).iterrows()) + '</div>', unsafe_allow_html=True)
+        st.markdown("#### How multiples have moved")
+        trend = mult.groupby(["year", "outlet"])["multiple"].median().reset_index()
+        st.altair_chart(alt.Chart(trend).mark_line(point=True).encode(
+            x=alt.X("year:O", title="List year"), y=alt.Y("multiple:Q", title="Typical multiple (median), x revenue"),
+            color=alt.Color("outlet:N", title=None, scale=alt.Scale(range=["#b9d1f0", "#e2b354"])),
+            tooltip=["year", "outlet", alt.Tooltip("multiple:Q", format=".1f")]).properties(height=260), use_container_width=True)
+        lg = data.get("team_revenue", pd.DataFrame())
+        lg = lg[lg["team_id"].isna()] if not lg.empty else lg
+        if not lg.empty:
+            st.markdown("#### League-wide revenue, as published")
+            st.markdown('<div class="rise-items">' + "".join(
+                f'<div class="rise-item"><div class="t">{_short_usd(r["revenue_usd"])}</div><div class="w">{r["note"]}</div>'
+                f'<div class="m">{label_tier(r)} · <a href="{r["source_url"]}" target="_blank">source</a></div></div>'
+                for _, r in lg.sort_values("year", ascending=False).iterrows()) + '</div>'.replace("$", "&#36;"), unsafe_allow_html=True)
+        st.caption("What is missing: profit. No outlet RISE can read publishes operating income per team, so RISE shows none.")
+        export_button(mult, "revenue_multiples")
 
 
 if PAGE == "Estimates":

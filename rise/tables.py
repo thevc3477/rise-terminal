@@ -8,7 +8,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-LABELS = ("Confirmed", "Reported", "ESTIMATE")
+# Confirmed: announced by a party to it, or in a filing.  Reported: a named outlet reports a completed or agreed deal or a figure.
+# Rumor: named outlets report talks, bids or "nearing"; nothing agreed.  ESTIMATE: RISE's own calculation, method shown.
+LABELS = ("Confirmed", "Reported", "Rumor", "ESTIMATE")
+TX_TYPES = ("full sale", "control stake", "minority stake", "expansion award", "investor joins")
+TX_STATUS = ("completed", "agreed, pending approval", "in talks", "fell through")
 SOURCE_TYPES = ("official", "filing", "news", "api")
 INDUSTRIES = ("healthcare", "fashion", "beauty", "tech", "finance", "food & beverage", "auto",
               "media & broadcasting", "sporting goods", "collectibles", "retail", "consumer goods", "gaming & fantasy", "professional services", "sports leagues", "travel", "other")
@@ -129,6 +133,32 @@ TABLES: dict[str, Table] = {
         numeric=["value_usd"],
         integer=["year"],
         enums={"outlet": ("Sportico", "Forbes")},
+        foreign_keys={"team_id": "teams"},
+        order=2,
+    ),
+    "transactions": Table(
+        name="transactions",
+        # One row per ownership deal. team_id is blank for an expansion team RISE does not track yet (the city is in the note).
+        columns=["team_id", "date", "deal_type", "buyer", "seller", "stake_pct", "price_usd", "implied_valuation_usd",
+                 "valuation_basis", "co_investors", "control", "status", "scope"],
+        required=["date", "deal_type", "buyer", "status"],
+        numeric=["stake_pct", "price_usd", "implied_valuation_usd"],
+        dates=["date"],
+        enums={"deal_type": TX_TYPES, "status": TX_STATUS, "valuation_basis": ("pre-money", "post-money", "not stated"),
+               "control": ("yes", "no", "not stated"),
+               # "combined with NBA team": the price or valuation covers an NBA team too, so it is not a WNBA team figure
+               "scope": ("WNBA team only", "combined with NBA team")},
+        foreign_keys={"team_id": "teams"},
+        public_info_only=True,
+        order=2,
+    ),
+    "team_revenue": Table(
+        name="team_revenue",
+        # Revenue as published by an outlet (their estimate) or stated on record. team_id blank = league-wide.
+        columns=["team_id", "outlet", "year", "revenue_usd", "operating_income_usd"],
+        required=["outlet", "year"],
+        numeric=["revenue_usd", "operating_income_usd"],
+        integer=["year"],
         foreign_keys={"team_id": "teams"},
         order=2,
     ),

@@ -79,6 +79,11 @@ CREATE TABLE deals (
          OR (party_type = 'athlete' AND athlete_id IS NOT NULL))
 );
 
+CREATE TABLE transactions (id TEXT PRIMARY KEY, team_id TEXT REFERENCES teams(id), date TEXT, deal_type TEXT, buyer TEXT, seller TEXT,
+  stake_pct REAL, price_usd REAL, implied_valuation_usd REAL, valuation_basis TEXT, co_investors TEXT, control TEXT, status TEXT, scope TEXT,
+  confidence TEXT NOT NULL, as_of_date TEXT, note TEXT, source_id INTEGER NOT NULL REFERENCES sources(id));
+CREATE TABLE team_revenue (id TEXT PRIMARY KEY, team_id TEXT REFERENCES teams(id), outlet TEXT, year INTEGER, revenue_usd REAL,
+  operating_income_usd REAL, confidence TEXT NOT NULL, as_of_date TEXT, note TEXT, source_id INTEGER NOT NULL REFERENCES sources(id));
 CREATE TABLE valuations (
   id TEXT PRIMARY KEY, team_id TEXT NOT NULL REFERENCES teams(id), outlet TEXT NOT NULL, year INTEGER NOT NULL,
   value_usd REAL, confidence TEXT NOT NULL, as_of_date TEXT, note TEXT,

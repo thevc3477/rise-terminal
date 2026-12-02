@@ -89,8 +89,8 @@ def validate_row(table: Table, raw: dict, known_ids: dict[str, set[str]]) -> tup
     if table.public_info_only:
         for col in table.all_columns:
             v = row.get(col)
-            if not isinstance(v, str) or col == "source_url":
-                continue
+            if not isinstance(v, str) or col == "source_url" or col in table.numeric or col in table.integer:
+                continue                      # a dollar figure such as 4000000000 is not a phone number
             is_link = col in ("contact_url", "image_url", "profile_url")   # links may contain long digit ids, so only check them for emails
             if EMAIL.search(v) or (not is_link and PHONE.search(v)):
                 errors.append(f"{col} looks like it contains an email or phone number; only public websites are allowed")

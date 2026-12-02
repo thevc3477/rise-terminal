@@ -41,7 +41,7 @@ def test_missing_label_rejected():
 
 
 def test_bad_label_rejected():
-    row, errs = validate_row(TABLES["deals"], deal(label="Rumor"), KNOWN)
+    row, errs = validate_row(TABLES["deals"], deal(label="Gossip"), KNOWN)
     assert row is None
 
 
