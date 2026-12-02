@@ -4,6 +4,9 @@ U.S. Census Bureau: economic indicators,https://www.census.gov/economic-indicato
 Federal Register: Title IX documents,https://www.federalregister.gov/api/v1/documents.rss?conditions[term]=%22Title+IX%22+athletics,general,yes,allowed,https://www.federalregister.gov/developers/documentation/api/v1,Leagues and policy: Title IX,,Official. Federal rules and notices; only documents whose title names Title IX or women's sports are kept.
 Bureau of Labor Statistics: inflation (CPI),https://www.bls.gov/feed/cpi.rss,all,yes,allowed,https://www.bls.gov/bls/linksite.htm,Macro: consumer spending,,"Official. Monthly inflation release. BLS requires a contact email, kept in the file .rise_contact on this computer."
 Bureau of Labor Statistics: jobs report,https://www.bls.gov/feed/empsit.rss,all,yes,allowed,https://www.bls.gov/bls/linksite.htm,Macro: economy,,"Official. Monthly jobs release. BLS requires a contact email, kept in the file .rise_contact on this computer."
+SEC - press releases,https://www.sec.gov/news/pressreleases.rss,general,yes,allowed,https://www.sec.gov/about/privacy-information,,,"Official: finance. Headline, date and link only."
+U.S. Department of Justice - press releases,https://www.justice.gov/news/rss?type=press_release&m=1,general,yes,allowed,https://www.justice.gov/legalpolicies,,,"Official: antitrust / enforcement. Headline, date and link only."
+Governor of California - news,https://www.gov.ca.gov/feed/,general,yes,allowed,https://www.gov.ca.gov/conditions-of-use/,,,"Official: state government. Headline, date and link only."
 NBA/WNBA press releases,https://pr.nba.com/feed/,general,yes,personal use only,https://www.nba.com/termsofuse,,,"Official league press releases. Headline, date and link only."
 Sportico,https://www.sportico.com/feed/,general,yes,personal use only,https://pmc.com/terms-of-use/,,,"Sports business. Headline, date and link only."
 SportsPro,https://www.sportspro.com/feed/,general,yes,personal use only,https://www.sportspro.com/terms-and-conditions/,,,"Sports business. Headline, date and link only."
@@ -40,6 +43,14 @@ Anheuser-Busch newsroom (covers Michelob Ultra),https://www.anheuser-busch.com/r
 CarMax investor press releases,https://investors.carmax.com/rss/pressrelease.aspx,general,yes,no clear permission,,,,"Official press releases. Headline, date and link only."
 Sephora Newsroom,https://newsroom.sephora.com/feed/,general,yes,no clear permission,https://www.sephora.com/beauty/terms-of-use,,,"Official press releases. Headline, date and link only."
 Wilson blog,https://www.wilson.com/en-us/blogs/blog.atom,general,yes,personal use only,https://www.wilson.com/en-us/pages/terms-conditions-of-use,,,"Official press releases. Headline, date and link only."
+Bisnow,https://www.bisnow.com/rss,general,yes,no clear permission,,,,"News: real estate. Headline, date and link only."
+Urbanize LA,https://la.urbanize.city/rss.xml,general,yes,no clear permission,,,,"News: real estate / stadium development. Headline, date and link only."
+SportBusiness,https://www.sportbusiness.com/feed/,general,yes,no clear permission,https://www.sportbusiness.com/terms-and-conditions/,,,"News: sports business. Headline, date and link only."
+Sportcal (GlobalData),https://www.sportcal.com/feed/,general,yes,personal use only,https://www.sportcal.com/terms-and-conditions/,,,"News: sports business / event bids. Headline, date and link only."
+Inside World Football,https://www.insideworldfootball.com/feed/,general,yes,personal use only,https://www.insideworldfootball.com/2009/11/05/terms-and-conditions/,,,"News: soccer business / event bids. Headline, date and link only."
+The Equalizer,https://equalizersoccer.com/feed/,general,yes,no clear permission,,,,"News: women's soccer. Headline, date and link only."
+The Ice Garden,https://www.theicegarden.com/rss/,general,yes,no clear permission,,,,"News: women's hockey. Headline, date and link only."
+Girls Soccer Network,https://girlssoccernetwork.com/feed/,general,yes,no clear permission,https://girlssoccernetwork.com/terms/,,,"News: women's soccer. Headline, date and link only."
 Front Office Sports,https://frontofficesports.com/feed/,general,no,automatic collection not allowed,https://frontofficesports.com/terms-of-use/,,,Sports business. Hand entry only: the publisher's terms forbid automatic collection.
 Forbes SportsMoney,https://www.forbes.com/sportsmoney/feed/,general,no,automatic collection not allowed,https://www.forbes.com/terms-and-conditions/,,,Sports business. Hand entry only: the publisher's terms forbid automatic collection.
 Boardroom,https://boardroom.tv/feed/,general,no,automatic collection not allowed,https://boardroom.tv/terms-of-services/,,,Athlete business and brands. Hand entry only: the publisher's terms forbid automatic collection.
@@ -80,3 +91,6 @@ e.l.f. Beauty investor site,(no feed),general,no,automatic collection not allowe
 P&G investor press releases,https://www.pginvestor.com/rss/pressrelease.aspx,general,no,automatic collection not allowed,https://termsandconditions.pg.com/en-us/,,,Hand entry only: the publisher's terms forbid automatic collection.
 Mielle Organics,(no feed),general,no,automatic collection not allowed,https://termsandconditions.pg.com/en-us/,,,Hand entry only: the publisher's terms forbid automatic collection.
 DraftKings,(no feed),general,no,automatic collection not allowed,https://myaccount.draftkings.com/documents/us-terms-of-use,,,Hand entry only: the publisher's terms forbid automatic collection.
+Commercial Observer,https://commercialobserver.com/feed/,general,no,automatic collection not allowed,https://commercialobserver.com/terms/,,,Hand entry only: the publisher's terms forbid automatic collection.
+MarketWatch - top stories (Dow Jones),https://feeds.content.dowjones.io/public/rss/mw_topstories,general,no,automatic collection not allowed,https://www.dowjones.com/terms-of-use/,,,Hand entry only: the publisher's terms forbid automatic collection.
+GamesBids,https://gamesbids.com/eng/feed/,general,no,automatic collection not allowed,https://gamesbids.com/eng/terms-of-use/,,,Hand entry only: the publisher's terms forbid automatic collection.

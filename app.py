@@ -849,7 +849,7 @@ NAV = {
     "Athletes": ["Athletes", "Athlete profile", "Athlete deals", "Athlete value"],
     "Owners & value": ["Transactions", "Valuations", "Multiples", "Valuation gaps", "Owners", "Owner map", "Expansion"],
     "Deals": ["Deals", "Industries", "Whitespace"],
-    "Campaign tools": ["Planner", "Find sponsors", "Renewal pack", "Campaign results", "Brand fit", "Who to follow", "Reports"],
+    "Campaign tools": ["Planner", "Find sponsors", "Renewal pack", "Events", "Campaign results", "Brand fit", "Who to follow", "Reports"],
     "Data": ["Add or edit data", "Install update", "Sources", "Data checks"],
 }
 if IS_WEB:      # the shared web page is view-only: no data editing or update tools
@@ -857,7 +857,7 @@ if IS_WEB:      # the shared web page is view-only: no data editing or update to
 MENU = {"": ["Home", "News", "Ask RISE"], "Explore": ["Teams", "Athletes", "Owners & value", "Deals"],
         "Plan": ["Campaign tools"], "Admin": ["Data"] if not IS_WEB else []}
 SECTION_OF = {n: sec for sec, names in NAV.items() for n in names}
-TAB_LABEL = {"Trust": "Trust & method", "Whitespace": "Open categories", "Transactions": "Ownership deals", "Multiples": "Revenue multiples", "Who to follow": "Influencers", "Teams": "All teams", "Athletes": "All athletes", "Deals": "Team and league deals", "Planner": "Activation planner",
+TAB_LABEL = {"Events": "Events & bids", "Trust": "Trust & method", "Whitespace": "Open categories", "Transactions": "Ownership deals", "Multiples": "Revenue multiples", "Who to follow": "Influencers", "Teams": "All teams", "Athletes": "All athletes", "Deals": "Team and league deals", "Planner": "Activation planner",
              "Activation": "Activation results", "Reports": "One-page reports", "Industries": "By industry"}
 # page title, and a one-line plain description (None = the page draws its own heading)
 PAGE_INFO = {
@@ -871,6 +871,7 @@ PAGE_INFO = {
     "Athletes": ("All athletes", "Players on record, with their team and public follower counts."),
     "Athlete deals": ("Athlete deals", "Brand deals for individual players. A blank value means the price was not disclosed."),
     "Athlete value": ("Athlete value", ""),
+    "Events": ("Major events and bids", ""),
     "Trust": ("How much to trust RISE", ""),
     "Renewal pack": ("Sponsor renewal pack", ""),
     "Whitespace": ("Category whitespace", ""),
@@ -3129,6 +3130,71 @@ if PAGE == "Trust":
                 + '</div>', unsafe_allow_html=True)
         except Exception:  # noqa: BLE001
             pass
+
+
+if PAGE == "Events":
+    eb = view.get("event_bids", pd.DataFrame())
+    explain("Who is putting money behind major women's sports events, bids and venues: cities, governments, host committees and "
+            "companies. Each line is a published commitment with its source. A blank amount means none was published.")
+    if eb.empty:
+        st.info("No event or venue spending on record yet.")
+    else:
+        e1, e2, e3 = st.columns(3)
+        ev_sel = e1.multiselect("Event or venue", sorted(eb["event"].unique()), key="ev_event")
+        who_sel = e2.multiselect("Who is spending", sorted(eb["who_type"].unique()), key="ev_who")
+        amt_only = e3.checkbox("Only lines with a published amount", key="ev_amt")
+        shown = eb
+        if ev_sel:
+            shown = shown[shown["event"].isin(ev_sel)]
+        if who_sel:
+            shown = shown[shown["who_type"].isin(who_sel)]
+        if amt_only:
+            shown = shown[shown["amount_usd"].notna()]
+        metric_row([("Commitments on record", f"{len(shown)}"), ("With a published dollar amount", f'{int(shown["amount_usd"].notna().sum())}'),
+                    ("Published dollars, added up", _short_usd(shown["amount_usd"].sum()) if shown["amount_usd"].notna().any() else None),
+                    ("Events and venues", f'{shown["event"].nunique()}')])
+        st.caption("The total adds only lines that published a US dollar figure. Lines can overlap (a city's share inside a project total), "
+                   "so read it as a rough size, not an audited sum.")
+        big = shown.dropna(subset=["amount_usd"]).sort_values("amount_usd", ascending=False).head(10)
+        if not big.empty:
+            st.markdown("#### Biggest published commitments")
+            st.markdown('<div class="rise-panel wide">' + _bar_rows(
+                big, "amount_usd", lambda r: _html.escape(str(r["who"]))[:34], lambda r: _short_usd(r["amount_usd"]),
+                lambda r: f'<a href="{r["source_url"]}" target="_blank">{_html.escape(str(r["event"]))[:26]}</a>') + '</div>', unsafe_allow_html=True)
+        st.markdown("#### Every commitment")
+        cards = ""
+        for _, d in shown.sort_values(["event_year", "event"], na_position="last").iterrows():
+            amt = (f'<span class="k">Amount</span> <b>{_short_usd(d["amount_usd"])}</b>' if pd.notna(d["amount_usd"])
+                   else (f'<span class="k">Amount</span> <b>{_html.escape(d["amount_text"])}</b>' if isinstance(d["amount_text"], str) and d["amount_text"] else ""))
+            yr = f' · {int(d["event_year"])}' if pd.notna(d["event_year"]) else ""
+            place = f' · {d["place"]}' if isinstance(d["place"], str) and d["place"] else ""
+            cards += (f'<div class="rise-item lab-{d["label"]}"><div class="m">{_html.escape(str(d["event"]))}{yr}{place}</div>'
+                      f'<div class="t">{_html.escape(str(d["who"]))}</div>'
+                      f'<div class="p"><span class="rise-pill">{d["who_type"]}</span> <span class="rise-pill">{d["status"]}</span></div>'
+                      f'<div class="w">{_html.escape(str(d["what"]))}</div>' + (f'<div class="f">{amt}</div>' if amt else "")
+                      + f'<div class="m">{label_tier(d)} · <a href="{d["source_url"]}" target="_blank">source</a></div></div>')
+        st.markdown(f'<div class="rise-items">{cards}</div>'.replace("$", "&#36;"), unsafe_allow_html=True)
+
+        st.markdown("#### Outreach ideas")
+        st.markdown('<div class="rise-est-banner"><span class="tag">ESTIMATE</span><span class="t">These are ideas, not facts. Each one joins two '
+                    'things RISE can source: a place that is spending on an event, and an athlete with a published tie to that place. '
+                    'RISE has no information on anyone’s availability, interest or travel, and does not track people.</span></div>',
+                    unsafe_allow_html=True)
+        ties = data["athlete_city_ties"].merge(data["athletes"][["id", "name"]].rename(columns={"id": "athlete_id"}), on="athlete_id")
+        ideas = ""
+        for place, grp in shown[shown["place"].notna()].groupby("place"):
+            hit = ties[ties["city"].map(lambda c: isinstance(c, str) and (c.lower() in place.lower() or place.lower() in c.lower()))]
+            if hit.empty:
+                continue
+            people = "; ".join(f'<a href="{r["source_url"]}" target="_blank">{r["name"]}</a> <span class="k">{r["tie_type"]}</span>'
+                               for _, r in hit.drop_duplicates(["name", "tie_type"]).head(6).iterrows())
+            ideas += (f'<div class="rise-item"><div class="t">{place}</div><div class="w">Spending on: {", ".join(sorted(grp["event"].unique())[:3])}.</div>'
+                      f'<div class="w"><span class="k">Athletes with a published tie here</span> {people}</div>'
+                      f'<div class="m">⚠️ ESTIMATE · an idea built from two sourced facts</div></div>')
+        st.markdown(f'<div class="rise-items">{ideas}</div>' if ideas else "", unsafe_allow_html=True)
+        if not ideas:
+            st.caption("No athlete in RISE has a published tie to these places yet.")
+        export_button(shown, "event_bids")
 
 
 if PAGE == "Estimates":

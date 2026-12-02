@@ -152,6 +152,18 @@ TABLES: dict[str, Table] = {
         public_info_only=True,
         order=2,
     ),
+    "event_bids": Table(
+        name="event_bids",
+        # Publicly reported spending and commitments on major women's sports events, bids and venues.
+        columns=["event", "event_year", "who", "who_type", "place", "what", "amount_usd", "amount_text", "status"],
+        required=["event", "who", "who_type", "what", "status"],
+        numeric=["amount_usd"],
+        integer=["event_year"],
+        enums={"who_type": ("city", "state or national government", "host committee", "company", "league or governing body", "team or owner"),
+               "status": ("announced", "approved", "proposed", "under construction", "completed", "bid submitted", "awarded")},
+        public_info_only=True,
+        order=2,
+    ),
     "team_revenue": Table(
         name="team_revenue",
         # Revenue as published by an outlet (their estimate) or stated on record. team_id blank = league-wide.

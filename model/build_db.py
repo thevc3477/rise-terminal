@@ -198,10 +198,11 @@ def build(db_path: Path) -> dict:
     }
     for extra, cols in (("transactions", ["id", "team_id", "date", "deal_type", "buyer", "seller", "stake_pct", "price_usd", "implied_valuation_usd",
                                           "valuation_basis", "co_investors", "control", "status", "scope"]),
+                        ("event_bids", ["id", "event", "event_year", "who", "who_type", "place", "what", "amount_usd", "amount_text", "status"]),
                         ("team_revenue", ["id", "team_id", "outlet", "year", "revenue_usd", "operating_income_usd"])):
         if (ROOT / "data" / f"{extra}.csv").exists():
             simple[extra] = (cols, {})
-    numeric = {"stake_pct", "price_usd", "implied_valuation_usd", "revenue_usd", "operating_income_usd", "year", "value_usd", "expansion_fee_usd", "target_season", "value", "avg_viewers", "peak_viewers", "followers"}
+    numeric = {"amount_usd", "event_year", "stake_pct", "price_usd", "implied_valuation_usd", "revenue_usd", "operating_income_usd", "year", "value_usd", "expansion_fee_usd", "target_season", "value", "avg_viewers", "peak_viewers", "followers"}
     for table, (cols, rename) in simple.items():
         for r in rows(table):
             if table in ("athlete_city_ties", "athlete_cited_values") and r["athlete_id"] not in ath_ids:

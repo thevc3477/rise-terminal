@@ -21,7 +21,7 @@ PLAIN = {"teams": "Teams", "owners": "Owners", "transactions": "Ownership deals"
          "expansion": "Expansion", "tv_audiences": "TV audiences", "campaign_results": "Campaign results", "influencers": "Influencers",
          "events": "Events", "local_partners": "Local partners", "trends": "Trends", "athlete_cited_values": "Athlete values (published)",
          "athlete_city_ties": "Athlete city ties", "fan_interest": "Fan interest (daily counts)", "news_items": "News headlines",
-         "games": "Game calendar and attendance"}
+         "games": "Game calendar and attendance", "event_bids": "Event and venue spending"}
 
 
 def facts(tables: dict, games: pd.DataFrame = None) -> pd.DataFrame:

@@ -21,6 +21,7 @@ DROP TABLE IF EXISTS athletes;
 DROP TABLE IF EXISTS activation_metrics;
 DROP TABLE IF EXISTS fan_interest;
 DROP TABLE IF EXISTS arenas;
+DROP TABLE IF EXISTS event_bids;
 DROP TABLE IF EXISTS transactions;
 DROP TABLE IF EXISTS team_revenue;
 DROP TABLE IF EXISTS valuations;
@@ -115,6 +116,24 @@ CREATE TABLE transactions (
   control     TEXT,
   status      TEXT NOT NULL,
   scope       TEXT,               -- 'combined with NBA team' when the figures cover an NBA team too
+  as_of_date  TEXT,
+  source_url  TEXT NOT NULL,
+  source_date TEXT,
+  label       TEXT NOT NULL CHECK (label IN ('Confirmed','Reported','Rumor','ESTIMATE')),
+  note        TEXT
+);
+
+CREATE TABLE event_bids (
+  id          TEXT PRIMARY KEY,
+  event       TEXT NOT NULL,
+  event_year  INTEGER,
+  who         TEXT NOT NULL,
+  who_type    TEXT NOT NULL,
+  place       TEXT,
+  what        TEXT NOT NULL,
+  amount_usd  NUMERIC,            -- only when the source states a US dollar figure
+  amount_text TEXT,               -- the amount as stated when it is a range or another currency
+  status      TEXT NOT NULL,
   as_of_date  TEXT,
   source_url  TEXT NOT NULL,
   source_date TEXT,
