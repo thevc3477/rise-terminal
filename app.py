@@ -376,8 +376,9 @@ def news_cards(df: pd.DataFrame, key: str, limit: int = 6) -> None:
     for _, n in (df if show_all else df.head(limit)).iterrows():
         pub = urlparse(n["source_url"]).netloc.replace("www.", "") if isinstance(n["source_url"], str) else ""
         img = n.get("image_url")
-        top = (f'<div class="img" style="background-image:url(\'{img}\')"></div>' if isinstance(img, str) and img.startswith("http")
-               else f'<div class="img ph"><span>{(pub.split(".")[-2] if pub.count(".") else pub).upper()[:14]}</span></div>')
+        # the outlet's own picture from its feed, credited; when the feed gives none there is no picture, never a stand-in
+        top = (f'<div class="img" style="background-image:url(\'{img}\')"><span class="cr">Photo: {pub}</span></div>'
+               if isinstance(img, str) and img.startswith("http") else "")
         cards += (f'<a class="rise-news" href="{n["source_url"]}" target="_blank">{top}'
                   f'<div class="b"><div class="k">{n["date"]} · {cap(n["category"])}</div>'
                   f'<div class="h">{n["headline"]}</div><div class="s">{pub}</div></div></a>')
@@ -422,7 +423,10 @@ def tape_cards(df: pd.DataFrame) -> None:
         rel = sorted({deal_name[i] for i in n["deal_ids"] if i in deal_name})
         related = f'<div class="k">Related deal in RISE: {", ".join(rel)}</div>' if rel else ""
         tier_cls = "off" if n["tier"] == "Official" else "nws"
-        out += (f'<div class="rise-tape"><div class="m"><span class="tier {tier_cls}">{n["tier"]}</span> {n["date"]} · {n["publisher"]}</div>'
+        _img = n.get("image_url")
+        pic = (f'<a class="pic" href="{n["source_url"]}" target="_blank" style="background-image:url(\'{_img}\')">'
+               f'<span class="cr">Photo: {n["publisher"]}</span></a>') if isinstance(_img, str) and _img.startswith("http") else ""
+        out += (f'<div class="rise-tape">{pic}<div class="m"><span class="tier {tier_cls}">{n["tier"]}</span> {n["date"]} · {n["publisher"]}</div>'
                 f'<a class="h" href="{n["source_url"]}" target="_blank">{_html.escape(_html.unescape(n["headline"]))}</a>'
                 + (f'<div class="p">{pills}</div>' if pills else "")
                 + (f'<div class="who">{" · ".join(who)}{" &nbsp; " + amt if amt else ""}</div>' if who or amt else "")
@@ -728,7 +732,9 @@ h4 {font-size: 1.25rem !important;}
 a.rise-news {display: block; background: #445478; border: 1px solid #5a6c93; border-radius: 10px; overflow: hidden; text-decoration: none !important;}
 a.rise-news:hover {border-color: #e2b354;}
 .rise-news .img {height: 150px; background-size: cover; background-position: center; background-color: #2b3750;}
-.rise-news .img.ph {display: flex; align-items: center; justify-content: center;}
+.rise-news .img, .rise-tape .pic {position: relative;}
+.rise-news .img .cr, .rise-tape .pic .cr {position: absolute; right: 0; bottom: 0; background: rgba(43,55,80,.85); color: #ede5e0; font-size: .62rem; padding: 2px 7px; border-top-left-radius: 6px;}
+.rise-tape .pic {display: block; height: 170px; margin: -.8rem -1rem .7rem; background-size: cover; background-position: center; background-color: #2b3750; border-radius: 8px 8px 0 0;}
 .rise-news .img.ph span {font-family: 'Playfair Display', serif; font-size: 1.35rem; letter-spacing: .12em; color: #e2b354;}
 .rise-news .b {padding: .8rem 1rem .9rem;}
 .rise-news .k {font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: #edca85;}
