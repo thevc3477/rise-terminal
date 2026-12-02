@@ -1,7 +1,7 @@
 """Refresh RISE from the sources that allow automatic collection, then rebuild the database.
 
     python3 scripts/refresh.py            run every job
-    python3 scripts/refresh.py news       run one job (news, pageviews or database)
+    python3 scripts/refresh.py news       run one job (news, pageviews, database or estimates)
 
 Each run adds one line per job to ~/rise/logs/refresh.csv: time, job, ok or FAILED, rows changed, message.
 A job that fails is logged and the others still run. Nothing here needs a password or a paid key.
@@ -72,7 +72,18 @@ def job_database() -> tuple[int, str]:
     return sum(counts.values()), f"{len(counts)} tables, {len(refused)} row(s) refused"
 
 
-JOBS = {"news": job_news, "pageviews": job_pageviews, "database": job_database}
+def job_estimates() -> tuple[int, str]:
+    """Re-score the saved fan interest model on the newest data. Every output is labeled ESTIMATE."""
+    sys.path.insert(0, str(ROOT / "model"))
+    import fan_model
+
+    if not fan_model.MODEL_FILE.exists():
+        return 0, "skipped: no saved model yet (run: python model/fan_model.py train)"
+    df = fan_model.score()
+    return len(df), f"estimates for the 7 days after {df['data_through'].iloc[0]}" if len(df) else "no page had 28 complete days"
+
+
+JOBS = {"news": job_news, "pageviews": job_pageviews, "database": job_database, "estimates": job_estimates}
 
 
 def main(which: list[str]) -> int:
