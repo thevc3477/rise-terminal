@@ -2654,14 +2654,32 @@ if PAGE == "Estimates":
         explain("<b>The question:</b> over the next 7 days, will this team or athlete be looked up on Wikipedia more or less than in the "
                 "last 7 days? A computer model answers from the page-view history and the game calendar. Every number on this page is an "
                 "<b>ESTIMATE</b>, never a fact.")
-        _edge = ("was only <b>slightly</b> better than" if mine["typical_error_pct"] < base["typical_error_pct"]
-                 else "did <b>not</b> beat")
-        conf_text = {"Low": f"In testing, the model {_edge} the simple guess that next week will look like last week. "
-                            "Treat these as a rough indication only.",
-                     "Medium": "In testing, the model beat the simple guess on most measures, but not all.",
-                     "High": "In testing, the model beat the simple guess on every measure."}[conf]
+        # the wording is built from this report's own test results, never assumed
+        _names = {"typical_error": "typical miss", "big_misses": "big misses", "direction": "direction"}
+        _beats = rep.get("beats_simple_guess")
+        if not isinstance(_beats, dict):
+            _beats = {"typical_error": mine["typical_error_pct"] < base["typical_error_pct"],
+                      "big_misses": mine["big_miss_pct"] < base["big_miss_pct"],
+                      "direction": mine["direction_right_pct"] > base["direction_right_pct"]}
+        _won = [_names[k] for k in _names if _beats.get(k)]
+        _lost = [_names[k] for k in _names if not _beats.get(k)]
+        if not _won:
+            _result = "the model did <b>not</b> beat the simple guess (next week will look like last week) on any measure."
+        elif not _lost:
+            _gap = 100 * (1 - mine["typical_error_pct"] / base["typical_error_pct"])
+            _result = (f"the model beat the simple guess (next week will look like last week) on all three measures; its typical miss "
+                       f"was {_gap:.0f}% smaller.")
+        else:
+            _result = (f"the model beat the simple guess (next week will look like last week) only on <b>{' and '.join(_won)}</b>. "
+                       f"It was <b>worse</b> on {' and '.join(_lost)}.")
+        conf_text = f"In testing, {_result}" + (" Treat these as a rough indication only." if conf == "Low" else "")
+        _live = _est_dir == _est_dirs[0]
         st.markdown(f'<div class="rise-est-banner"><span class="tag">ESTIMATE</span><span class="tag c{conf}">Confidence: {conf}</span>'
                     f'<span class="t">{conf_text}</span></div>', unsafe_allow_html=True)
+        st.caption((f"Showing the model trained on this computer on {rep['trained_on']}, with data through {rep['data']['last_day']}."
+                    if _live else
+                    f"Showing a saved snapshot (trained {rep['trained_on']}, data through {rep['data']['last_day']}). "
+                    "It is not updated daily; the live model runs on the RISE computer."))
         e1, e2 = st.columns([1.2, 2.5])
         kind = e1.radio("Show", ["Teams", "Athletes"], horizontal=True, key="est_kind")
         order = e2.radio("Order by", ["Biggest expected rise", "Biggest expected fall", "Most looked up"], horizontal=True, key="est_order")
