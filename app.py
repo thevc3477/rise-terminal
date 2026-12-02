@@ -25,12 +25,13 @@ from rise.athlete_value import ASSUMPTIONS_PATH, Assumption, estimate_table, est
 from rise.brandfit import GOAL_WEIGHTS, rank_athletes, rank_events, rank_teams
 from rise.brief import to_markdown, to_pdf
 from rise.changes import changed_since, watch_hits
-from rise.newsintel import GROUPS as TAPE_GROUPS, Names as TapeNames, enrich as enrich_news, money_moves, _usd as tape_usd
+from rise.newsintel import GROUPS as TAPE_GROUPS, TAGS as TAPE_TAGS, Names as TapeNames, enrich as enrich_news, money_moves, _usd as tape_usd
 from rise.sources import tier as source_tier
 import html as _html
+import hashlib
 from urllib.parse import urlparse
 
-from rise.news import (fetch_news, is_stale as news_is_stale, last_fetch as news_last_fetch, load_feeds, mark_fetched,
+from rise.news import (build_matcher, categorize, fetch_news, is_stale as news_is_stale, last_fetch as news_last_fetch, load_feeds, mark_fetched,
                        start_background_fetch as start_news_fetch, take_news_ready as news_ready)
 from rise.ownermap import build_edges, connectors, to_dot
 from rise.xfeed import (fetch_x_posts, forget_token as x_forget, load_accounts as load_x_accounts,
@@ -1327,6 +1328,67 @@ if PAGE == "News":
                + (f"Last checked: {_lf.strftime('%b %d, %I:%M %p')}." if _lf else "Not checked yet."))
 
     news = view["news_items"]
+    if not IS_WEB:
+        with st.expander("Add a story by hand", expanded=bool(st.session_state.get("quick"))):
+            st.caption("Paste the link and the headline. RISE fills in the tags, names and any dollar figure in the headline; "
+                       "you check them and save. Use this for any outlet RISE is not allowed to collect from automatically.")
+            q1, q2, q3 = st.columns([2, 3, 1])
+            q_url = q1.text_input("Link", key="quick_url", placeholder="https://...")
+            q_head = q2.text_input("Headline", key="quick_head")
+            q_date = q3.date_input("Date published", value=date.today(), key="quick_date")
+            if st.button("Fill it in for me", key="quick_go"):
+                if not q_url.strip().lower().startswith("http") or not q_head.strip():
+                    st.error("Paste both a link (starting with http) and the headline.")
+                elif (news["source_url"] == q_url.strip()).any():
+                    st.warning("That link is already in RISE.")
+                else:
+                    one = news_tape(pd.DataFrame([{"date": q_date.isoformat(), "headline": q_head.strip(), "source_url": q_url.strip()}])).iloc[0]
+                    st.session_state["quick"] = {"url": q_url.strip(), "headline": q_head.strip(), "date": q_date.isoformat(),
+                                                 "tags": list(one["tags"]), "teams": list(one["teams"]), "athletes": list(one["athletes"]),
+                                                 "brands": list(one["brands"]), "leagues": list(one["leagues"]),
+                                                 "amount": one["amount"] if pd.notna(one["amount"]) else None,
+                                                 "why": one["why"], "tier": one["tier"]}
+            qk = st.session_state.get("quick")
+            if qk:
+                k = hashlib.sha1(qk["url"].encode()).hexdigest()[:10]
+                st.markdown(f"**Check what RISE read from the headline** · source kind: {qk['tier']}")
+                named = qk["teams"] + qk["athletes"] + qk["leagues"]
+                st.caption("Teams, athletes and leagues named: " + (", ".join(named) if named else "none found in the headline"))
+                c1, c2 = st.columns(2)
+                all_tags = [f"{g}: {t}" for g, ts in TAPE_TAGS.items() for t in ts]
+                q_tags = c1.multiselect("Tags", all_tags, default=qk["tags"], key=f"quick_tags_{k}")
+                q_comp = c2.text_input("Companies named (separate with ;)", value="; ".join(qk["brands"]), key=f"quick_comp_{k}")
+                q_amt = c1.text_input("Dollar figure published in the story (plain number; leave blank if none)",
+                                      value=(f"{qk['amount']:.0f}" if qk["amount"] else ""), key=f"quick_amt_{k}",
+                                      help="Only a figure the story actually prints. Never an estimate.")
+                q_why = c2.text_input("Why it matters to investors", value=qk["why"], key=f"quick_why_{k}")
+                s1, s2 = st.columns([1, 5])
+                if s1.button("Save story", type="primary", key=f"quick_save_{k}"):
+                    _, find_entity = build_matcher(data["teams"]["name"].tolist(), data["athletes"]["name"].tolist())
+                    etype, entity = find_entity(qk["headline"])
+                    row = {"id": "N-" + k, "date": qk["date"], "headline": qk["headline"], "category": categorize(qk["headline"]),
+                           "entity_type": etype, "entity": entity, "summary": "", "image_url": "",
+                           "tags": "; ".join(q_tags), "companies": q_comp.strip(), "amount_usd": q_amt.strip().replace(",", "").replace("$", ""),
+                           "why_it_matters": q_why.strip() if q_why.strip() != qk["why"] else "",
+                           "as_of_date": date.today().isoformat(), "source_url": qk["url"], "source_date": qk["date"],
+                           "label": "Confirmed" if qk["tier"] == "Official" else "Reported", "note": "Added by hand."}
+                    clean, errs = validate_row(TABLES["news_items"], row, {})
+                    if errs:
+                        st.error("Not saved: " + "; ".join(errs))
+                    else:
+                        npath = DATA_DIR / "news_items.csv"
+                        old = pd.read_csv(npath, dtype=str, keep_default_na=False, encoding="utf-8-sig").reindex(
+                            columns=TABLES["news_items"].all_columns, fill_value="")
+                        pd.concat([old, pd.DataFrame([row])], ignore_index=True).to_csv(npath, index=False)
+                        load_all()
+                        read_table.clear()
+                        st.session_state.pop("quick", None)
+                        st.session_state["news_msg"] = "Story saved. It is now on the tape."
+                        st.rerun()
+                if s2.button("Cancel", key=f"quick_cancel_{k}"):
+                    st.session_state.pop("quick", None)
+                    st.rerun()
+
     if news.empty:
         st.info("No news yet. Click Get latest news.")
     else:
@@ -1396,14 +1458,6 @@ if PAGE == "News":
                 st.info("No headlines match. Try turning off Business only, widening the dates or clearing the filters.")
             else:
                 tape_cards(feed.sort_values("date", ascending=False).iloc[(page_no - 1) * PER_PAGE: page_no * PER_PAGE])
-        if not IS_WEB:
-            with st.expander("Add a news item by hand"):
-                st.markdown("For anything RISE cannot collect by itself (a paywalled outlet, a site that does not allow automatic "
-                            "collection, a press release sent by email). You type the headline, the date and the link; you can also "
-                            "add the companies named, a dollar figure that was published, and your own note on why it matters.")
-                st.button("Open Add or edit data", on_click=goto, args=("Add or edit data",), key="news_add")
-                st.caption("Choose the table news_items. A row is refused without a source link.")
-
     with st.expander("Posts from X (Twitter)"):
         n_x = len(load_x_accounts())
         st.markdown(f"RISE follows **{n_x}** accounts (listed in `data/x_accounts.csv`) and keeps only the ones X "

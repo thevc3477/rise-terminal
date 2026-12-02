@@ -35,6 +35,23 @@ NEWS_CSV = ROOT / "data" / "news_items.csv"
 LAST_FETCH = ROOT / "data" / "_news_last_fetch.txt"
 USER_AGENT = "RISE-news-reader/0.1 (internal research prototype; RSS only)"
 OFFICIAL_DOMAINS = ("pr.nba.com",)
+CONTACT_FILE = ROOT / ".rise_contact"       # one line: the contact email some government sites require. Stays on this computer.
+NEEDS_CONTACT = ("bls.gov", "sec.gov")      # these sites refuse requests that do not name a contact
+
+
+def contact_email() -> str:
+    try:
+        return CONTACT_FILE.read_text().strip().splitlines()[0].strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def headers_for(url: str) -> dict:
+    """The contact email is sent only to the government sites that require it, never to anyone else."""
+    host = urlparse(url).netloc
+    if any(host == d or host.endswith("." + d) for d in NEEDS_CONTACT) and contact_email():
+        return {"User-Agent": f"RISE research {contact_email()}"}
+    return {}
 
 # First match wins, so the more specific topics come first.
 CATEGORY_WORDS: list[tuple[str, tuple[str, ...]]] = [
@@ -214,7 +231,8 @@ def robots_allows(url: str, session=None, timeout: int = 10) -> bool:
     if host not in _robots_cache:
         rp = RobotFileParser()
         try:
-            resp = (session or requests).get(host + "/robots.txt", timeout=timeout)
+            extra = headers_for(url)
+            resp = (session or requests).get(host + "/robots.txt", timeout=timeout, **({"headers": extra} if extra else {}))
             if resp.status_code in (401, 403):
                 rp = None                                  # the site refuses robots: treat as not allowed
             elif resp.status_code >= 400:
@@ -261,7 +279,11 @@ def fetch_news(team_names: list[str], athlete_names: list[str], include_optional
         try:
             if not robots_allows(feed["url"], s, timeout):
                 return [], "skipped: the site's robots.txt does not allow automatic collection of this feed"
-            resp = s.get(feed["url"], timeout=timeout)
+            extra = headers_for(feed["url"])
+            host = urlparse(feed["url"]).netloc
+            if not extra and any(host.endswith(d) for d in NEEDS_CONTACT):
+                return [], "skipped: this site needs a contact email (file .rise_contact is missing)"
+            resp = s.get(feed["url"], timeout=timeout, **({"headers": extra} if extra else {}))
             resp.raise_for_status()
             return parse_feed(resp.content), ""
         except Exception as e:  # noqa: BLE001
