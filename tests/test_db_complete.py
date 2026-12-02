@@ -1,7 +1,6 @@
 """The app's own database must hold every table and column the code expects, and notice when it does not."""
 import os
 import sqlite3
-import time
 
 from rise.load import DATA_DIR, db_is_stale, load_all, missing_from_db
 from rise.tables import TABLES
@@ -30,7 +29,7 @@ def test_a_database_from_an_older_version_is_rebuilt(tmp_path):
 def test_a_newer_data_file_makes_it_stale(tmp_path):
     db = tmp_path / "rise.db"
     load_all(db_path=db)
-    old = time.time() - 3600
-    os.utime(db, (old, old))                               # the database is an hour old; the data files are newer
+    assert not db_is_stale(db_path=db)
+    old = (DATA_DIR / "teams.csv").stat().st_mtime - 10    # make the database older than a data file
+    os.utime(db, (old, old))
     assert db_is_stale(db_path=db)
-    assert (DATA_DIR / "teams.csv").exists()

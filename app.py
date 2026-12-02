@@ -30,6 +30,7 @@ from rise.sources import tier as source_tier
 from rise.whitespace import (CAVEAT as WS_CAVEAT, category_summary as ws_category_summary, coverage as ws_coverage,
                              league_partners as ws_league_partners, team_grid as ws_team_grid, team_view as ws_team_view)
 from rise.renewal import renewal_pack, to_report as renewal_to_report
+from rise.trust import facts as trust_facts, summary as trust_summary
 from rise.finance import METHOD as MULT_METHOD, deal_multiple, multiples as revenue_multiples
 import html as _html
 import hashlib
@@ -780,6 +781,16 @@ a.rise-news:hover {border-color: #e2b354;}
 .rise-wsgrid .c {height: 26px; border-radius: 5px; background: #2b3750; text-align: center; font-size: .72rem; font-weight: 700; line-height: 26px; color: #3a4a68;}
 .rise-wsgrid .c.on {background: #e2b354;}
 .rise-wsgrid .n {font-size: .72rem; color: #b9d1f0; text-align: right; white-space: nowrap;}
+.rise-seg {display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: #2b3750;}
+.rise-seg.slim {height: 12px; border-radius: 6px;}
+.rise-segkey {display: flex; flex-wrap: wrap; gap: 1.2rem; margin-top: .6rem; font-size: .84rem; color: #ede5e0;}
+.rise-segkey i {display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .4rem;}
+.rise-trust {display: grid; grid-template-columns: 15rem 4rem 1fr 7rem 7rem; gap: 1rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid #4d5f86;}
+.rise-trust:last-child {border-bottom: none;}
+.rise-trust .l {font-weight: 600; color: #ede5e0; font-size: .9rem;} .rise-trust .l .k {font-size: .66rem; color: #b9d1f0; font-weight: 400; margin-left: .3rem;}
+.rise-trust .v {text-align: right; font-weight: 700; color: #ede5e0; font-variant-numeric: tabular-nums;}
+.rise-trust .d {text-align: right; font-size: .82rem; color: #ede5e0; font-variant-numeric: tabular-nums;} .rise-trust .d span {display: block; font-size: .64rem; color: #b9d1f0;}
+@media (max-width: 900px) {.rise-trust {grid-template-columns: 1fr 1fr;}}
 .rise-items {display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: .7rem; margin: .3rem 0 .6rem;}
 .rise-item {background: #445478; border: 1px solid #5a6c93; border-radius: 8px; padding: .8rem 1rem;}
 .rise-item .t {font-weight: 700; color: #ede5e0; font-size: 1rem; line-height: 1.3;}
@@ -823,7 +834,7 @@ a.rise-news:hover {border-color: #e2b354;}
 
 # Nine menu items on the left. Sections with several pages show them as tabs across the top.
 NAV = {
-    "Home": ["Dashboard"],
+    "Home": ["Dashboard", "Trust"],
     "News": ["News"],
     "Ask RISE": ["Ask RISE"],
     "Teams": ["Teams", "Team profile", "Arenas", "Fan interest", "Estimates"],
@@ -838,7 +849,7 @@ if IS_WEB:      # the shared web page is view-only: no data editing or update to
 MENU = {"": ["Home", "News", "Ask RISE"], "Explore": ["Teams", "Athletes", "Owners & value", "Deals"],
         "Plan": ["Campaign tools"], "Admin": ["Data"] if not IS_WEB else []}
 SECTION_OF = {n: sec for sec, names in NAV.items() for n in names}
-TAB_LABEL = {"Whitespace": "Open categories", "Transactions": "Ownership deals", "Multiples": "Revenue multiples", "Who to follow": "Influencers", "Teams": "All teams", "Athletes": "All athletes", "Deals": "Team and league deals", "Planner": "Activation planner",
+TAB_LABEL = {"Trust": "Trust & method", "Whitespace": "Open categories", "Transactions": "Ownership deals", "Multiples": "Revenue multiples", "Who to follow": "Influencers", "Teams": "All teams", "Athletes": "All athletes", "Deals": "Team and league deals", "Planner": "Activation planner",
              "Activation": "Activation results", "Reports": "One-page reports", "Industries": "By industry"}
 # page title, and a one-line plain description (None = the page draws its own heading)
 PAGE_INFO = {
@@ -852,6 +863,7 @@ PAGE_INFO = {
     "Athletes": ("All athletes", "Players on record, with their team and public follower counts."),
     "Athlete deals": ("Athlete deals", "Brand deals for individual players. A blank value means the price was not disclosed."),
     "Athlete value": ("Athlete value", ""),
+    "Trust": ("How much to trust RISE", ""),
     "Renewal pack": ("Sponsor renewal pack", ""),
     "Whitespace": ("Category whitespace", ""),
     "Transactions": ("Ownership deals", ""),
@@ -2989,6 +3001,117 @@ if PAGE == "Renewal pack":
     except Exception as e:  # noqa: BLE001
         d1.warning(f"The PDF could not be made: {e}")
     d2.download_button("Download as text", reports.to_markdown(rp_report), file_name=f"rise-renewal-{rp_tid.lower()}.md", key="rp_md")
+
+
+if PAGE == "Trust":
+    _gp = DATA_DIR / "games.csv"
+    tr = trust_summary(trust_facts(data, pd.read_csv(_gp) if _gp.exists() else None))
+    explain("How solid RISE's data is, counted from the data itself. Every fact carries a label that says how sure it is, a link to "
+            "where it came from, and an as-of date. Nothing on this page is a claim RISE makes about itself; it is a count.")
+    metric_row([("Researched facts", f'{tr["facts"]:,}'), ("With a source link", f'{100 * tr["with_source"] / max(tr["facts"], 1):.0f}%'),
+                ("Different publishers", f'{tr["publishers"]:,}'),
+                ("Dated in the last 90 days", f'{tr["checked_90"]:.0f}%' if tr["checked_90"] is not None else None),
+                ("Collected automatically", f'{tr["bulk_rows"]:,}')])
+    st.caption("Researched facts are deals, owners, valuations and the like, each found and checked one at a time. The automatic rows are "
+               "daily page-view counts, news headlines and game dates, counted separately so they do not flatter the totals.")
+
+    def _pct_text(v) -> str:
+        return "under 1" if 0 < v < 0.5 else f"{v:.0f}"
+
+    def _segbar(parts, colors):
+        segs = "".join(f'<div style="width:{p["pct"]:.2f}%;background:{colors.get(p["name"], "#5a6c93")}" title="{p["name"]}: {p["count"]:,}"></div>'
+                       for p in parts if p["count"])
+        keys = " ".join(f'<span><i style="background:{colors.get(p["name"], "#5a6c93")}"></i>{p["name"]} <b>{_pct_text(p["pct"])}%</b> ({p["count"]:,})</span>'
+                        for p in parts if p["count"])
+        return f'<div class="rise-seg">{segs}</div><div class="rise-segkey">{keys}</div>'
+
+    LAB_COL = {"Confirmed": "#7fe3a8", "Reported": "#e2b354", "Rumor": "#ff9d94", "ESTIMATE": "#b9d1f0"}
+    st.markdown("#### How sure is each fact?")
+    st.markdown(f'<div class="rise-panel" style="padding:1rem 1.2rem">{_segbar(tr["labels"], LAB_COL)}</div>', unsafe_allow_html=True)
+    st.markdown('<div class="rise-items">'
+                '<div class="rise-item lab-Confirmed"><div class="t">✅ Confirmed</div><div class="w">Announced by someone party to it (a team, league, '
+                'brand or buyer), or in an official filing or data feed.</div></div>'
+                '<div class="rise-item lab-Reported"><div class="t">📰 Reported</div><div class="w">A named outlet reports it as done or agreed, or '
+                'publishes the figure, without on-record confirmation. Outlet estimates of value and revenue sit here.</div></div>'
+                '<div class="rise-item lab-Rumor"><div class="t">💬 Rumor</div><div class="w">Named outlets report talks or a deal being close. '
+                'Nothing is agreed or announced. Shown so you can see it coming, never as a fact.</div></div>'
+                '<div class="rise-item"><div class="t">⚠️ ESTIMATE</div><div class="w">RISE’s own arithmetic or model, never stored as a fact. '
+                'The method is shown beside every one.</div></div></div>', unsafe_allow_html=True)
+    st.caption("A fact takes the label of its weakest part: a confirmed sale with a price that was only reported is labeled Reported.")
+
+    st.markdown("#### Where does it come from?")
+    TIER_COL = {"Official": "#7fe3a8", "News": "#e2b354", "Research": "#b9d1f0", "Reference": "#9aa6c0"}
+    st.markdown(f'<div class="rise-panel" style="padding:1rem 1.2rem">{_segbar(tr["tiers"], TIER_COL)}</div>', unsafe_allow_html=True)
+    st.caption("Official = press releases, filings and government data. News = news outlets and trade press. Research = research firms and "
+               "outlet data files. Reference = encyclopedias. Most of women's sports business is only ever reported in the press, and this bar shows it.")
+    top = tr["top_publishers"]
+    st.markdown('<div class="rise-panel wide">' + "".join(
+        f'<div class="rise-rank"><div class="l">{p}</div><div class="track"><div class="fill" style="width:{100 * c / top[0][1]:.1f}%"></div></div>'
+        f'<div class="v">{c:,}</div><div class="x">facts</div></div>' for p, c in top) + '</div>', unsafe_allow_html=True)
+    st.caption(f'The ten publishers behind the most facts, out of {tr["publishers"]:,}. No single publisher is behind more than '
+               f'{100 * top[0][1] / max(tr["facts"], 1):.0f}% of them.')
+
+    st.markdown("#### How current is it?")
+    st.caption("Each fact has an as-of date: the day it was published or last checked. Newest and oldest are shown for each kind of fact.")
+    rows_html = ""
+    for r in tr["by_table"]:
+        parts = [{"name": l, "count": r[l], "pct": 100 * r[l] / max(r["rows"], 1)} for l in LABEL_BADGE if r[l]]
+        segs = "".join(f'<div style="width:{p["pct"]:.2f}%;background:{LAB_COL[p["name"]]}" title="{p["name"]}: {p["count"]:,}"></div>' for p in parts)
+        rows_html += (f'<div class="rise-trust"><div class="l">{r["name"]}' + (' <span class="k">automatic</span>' if r["bulk"] else "") + '</div>'
+                      f'<div class="v">{r["rows"]:,}</div><div class="rise-seg slim">{segs}</div>'
+                      f'<div class="d">{r["last_checked"] or "not dated"}<span>newest</span></div>'
+                      f'<div class="d">{r["oldest_check"] or "not dated"}<span>oldest</span></div></div>')
+    st.markdown(f'<div class="rise-panel">{rows_html}</div>', unsafe_allow_html=True)
+
+    st.markdown("#### What RISE calculates itself")
+    _edirs = [Path.home() / "rise" / "data", DATA_DIR / "model"]
+    _edir = next((d for d in _edirs if (d / "fan_model_report.json").exists()), None)
+    _mr = json.loads((_edir / "fan_model_report.json").read_text()) if _edir else {}
+    _mm = revenue_multiples(data["valuations"], data.get("team_revenue", pd.DataFrame()), data["teams"])
+    fm = (f'Tested month by month against a simple guess: better in {_mr.get("months_won")} of {len(_mr.get("by_month", []))} months. '
+          f'Confidence: <b>{_mr.get("confidence", "Low")}</b>.') if _mr.get("by_month") else "Confidence is shown on the Estimates page."
+    st.markdown('<div class="rise-items">'
+                f'<div class="rise-item"><div class="t">Revenue multiples</div><div class="w">{len(_mm)} multiples. {MULT_METHOD}</div>'
+                '<div class="m">⚠️ ESTIMATE · both inputs are an outlet’s published numbers</div></div>'
+                f'<div class="rise-item"><div class="t">Fan momentum</div><div class="w">A model’s range for next week’s page views, from page-view '
+                f'history and the game calendar. {fm}</div><div class="m">⚠️ ESTIMATE · always shown as a range</div></div>'
+                '<div class="rise-item"><div class="t">Category whitespace</div><div class="w">“None on record” means no public announcement was found, '
+                'not that a category is open. Each team carries a coverage rating.</div><div class="m">⚠️ ESTIMATE</div></div>'
+                '<div class="rise-item"><div class="t">Seats filled</div><div class="w">Average announced crowd ÷ published arena capacity.</div>'
+                '<div class="m">⚠️ ESTIMATE</div></div>'
+                '<div class="rise-item"><div class="t">Athlete value</div><div class="w">Always a range from published comparisons, never a single '
+                '“true worth” number.</div><div class="m">⚠️ ESTIMATE</div></div></div>', unsafe_allow_html=True)
+
+    st.markdown("#### The rules RISE follows")
+    st.markdown('<div class="rise-items">'
+                '<div class="rise-item"><div class="t">No source, no entry</div><div class="w">A row without a source link and a label is refused '
+                'when the data loads. This is checked by the software, not by habit.</div></div>'
+                '<div class="rise-item"><div class="t">A blank stays blank</div><div class="w">If a price, stake or date was not published, it is left '
+                'empty. RISE never fills a gap with a guess.</div></div>'
+                '<div class="rise-item"><div class="t">Public information only</div><div class="w">No paywalls, no logins, no private documents, no '
+                'personal contact details.</div></div>'
+                '<div class="rise-item"><div class="t">Respect for publishers</div><div class="w">Sites whose terms forbid automatic collection are '
+                'never collected from automatically. From news feeds RISE takes the headline, date and link only, and always links back.</div></div>'
+                '<div class="rise-item"><div class="t">No game statistics</div><div class="w">RISE tracks the business: deals, owners, value, crowds '
+                'and audiences. It holds no scores or player statistics.</div></div>'
+                '<div class="rise-item"><div class="t">Data, not advice</div><div class="w">RISE reports what is on the public record. It does not tell '
+                'anyone what to buy, sell or sign.</div></div></div>', unsafe_allow_html=True)
+
+    st.markdown("#### What RISE does not have")
+    st.caption("Team profit and loss (no source publishes it). Prices for most sponsorship deals (almost none are disclosed). Complete sponsor "
+               "lists per team (only announced partners). Local TV and streaming audiences. Ticket prices. Anything from before 2023 for "
+               "revenue, and any league other than the WNBA so far.")
+    _log = Path.home() / "rise" / "logs" / "refresh.csv"
+    if _log.exists() and not IS_WEB:
+        try:
+            lg = pd.read_csv(_log).tail(6)
+            st.markdown("#### Last automatic refresh on this computer")
+            st.markdown('<div class="rise-items">' + "".join(
+                f'<div class="rise-item lab-{"Confirmed" if x["result"] == "ok" else "Rumor"}"><div class="t">{str(x["job"]).capitalize()}</div>'
+                f'<div class="w">{x["message"]}</div><div class="m">{x["time"]} · {x["result"]}</div></div>' for _, x in lg.iterrows())
+                + '</div>', unsafe_allow_html=True)
+        except Exception:  # noqa: BLE001
+            pass
 
 
 if PAGE == "Estimates":
