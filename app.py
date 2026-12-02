@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import os
 import sys
 from datetime import date, timedelta
 from pathlib import Path
@@ -67,7 +68,11 @@ DISCLAIMER = ("Internal prototype. For information only. Not financial, investme
               "Every number links to its source; labels show how solid it is.")
 
 # True when RISE runs inside a web page (the shared demo link) instead of on a computer.
-IS_WEB = sys.platform == "emscripten"
+IS_WEB = sys.platform == "emscripten" or os.environ.get("RISE_WEB") == "1"
+# ---- the public web page: a short, view-only snapshot. Updated by hand for now; a daily push will set this date later.
+WEB_LAST_UPDATED = "Dec 2, 2026"
+# Rows held back from the public page until someone has checked them. They stay in RISE itself, labeled as they are.
+WEB_HOLD = {"deals": {"D-T-CHI-04", "D-T-CHI-05", "D-T-CHI-06", "D-T-CHI-08", "D-T-CHI-09"}, "transactions": {"TX-CHI-2023-1"}}
 
 st.set_page_config(page_title="RISE", layout="wide", initial_sidebar_state="collapsed")
 
@@ -852,10 +857,11 @@ NAV = {
     "Campaign tools": ["Planner", "Find sponsors", "Renewal pack", "Events", "Campaign results", "Brand fit", "Who to follow", "Reports"],
     "Data": ["Add or edit data", "Install update", "Sources", "Data checks"],
 }
-if IS_WEB:      # the shared web page is view-only: no data editing or update tools
-    NAV.pop("Data")
-MENU = {"": ["Home", "News", "Ask RISE"], "Explore": ["Teams", "Athletes", "Owners & value", "Deals"],
-        "Plan": ["Campaign tools"], "Admin": ["Data"] if not IS_WEB else []}
+if IS_WEB:      # the public web page shows five summary pages only: no news, no fan data, no editing tools
+    NAV = {"Home": ["Multiples", "Transactions", "Whitespace", "Renewal pack", "Trust"]}
+MENU = ({"": ["Home"]} if IS_WEB else
+        {"": ["Home", "News", "Ask RISE"], "Explore": ["Teams", "Athletes", "Owners & value", "Deals"],
+         "Plan": ["Campaign tools"], "Admin": ["Data"]})
 SECTION_OF = {n: sec for sec, names in NAV.items() for n in names}
 TAB_LABEL = {"Events": "Events & bids", "Trust": "Trust & method", "Whitespace": "Open categories", "Transactions": "Ownership deals", "Multiples": "Revenue multiples", "Who to follow": "Influencers", "Teams": "All teams", "Athletes": "All athletes", "Deals": "Team and league deals", "Planner": "Activation planner",
              "Activation": "Activation results", "Reports": "One-page reports", "Industries": "By industry"}
@@ -952,8 +958,12 @@ search_options = ([f"Team · {n}" for n in sorted(data["teams"]["name"].dropna()
                   + [f"Athlete · {n}" for n in sorted(data["athletes"]["name"].dropna())]
                   + [f"Owner · {n}" for n in sorted(set(data["owners"]["owner_or_group"].dropna()))])
 tb2, tb3, tb4 = st.columns([6, 1, 1], vertical_alignment="center")
-tb2.container(key="searchbar").selectbox("Search", search_options, index=None, key="global_search", on_change=_on_search,
-              placeholder="Search for a team, athlete or owner", label_visibility="collapsed")
+if IS_WEB:
+    tb2.markdown(f'<div class="rise-explain" style="margin:0"><b>Public snapshot · Last updated {WEB_LAST_UPDATED}.</b> '
+                 'Summary figures only. Every number carries a label and a link to its source.</div>', unsafe_allow_html=True)
+else:
+    tb2.container(key="searchbar").selectbox("Search", search_options, index=None, key="global_search", on_change=_on_search,
+                  placeholder="Search for a team, athlete or owner", label_visibility="collapsed")
 
 # ---- tabs for the pages inside this section
 if len(NAV[SECTION]) > 1:
@@ -965,20 +975,23 @@ if len(NAV[SECTION]) > 1:
 else:
     PAGE = NAV[SECTION][0]
 
-with tb3.popover("Filters", use_container_width=True):
-    team_sel = st.multiselect("Team", sorted(teams_df["name"].dropna().unique()))
-    label_sel = st.multiselect("Label", list(LABELS))
-    industry_sel = st.multiselect("Industry (deals)", list(INDUSTRIES), format_func=cap)
-    use_dates = st.checkbox("Filter by as-of date")
-    date_range = None
-    if use_dates:
-        dr = st.date_input("As-of date range", value=(date(2020, 1, 1), date.today()))
-        if isinstance(dr, tuple) and len(dr) == 2:
-            date_range = dr
-    league_deals = st.checkbox("Include league-wide deals when filtering by team", value=True)
-    examples = st.checkbox("Show EXAMPLE rows", value=True)
-    st.checkbox("Show every column in tables", key="show_all_columns", help="Adds ids and dates back to the tables.")
-    st.caption("✅ Confirmed · 📰 Reported · ⚠️ ESTIMATE")
+if IS_WEB:
+    team_sel, label_sel, industry_sel, date_range, league_deals, examples = [], [], [], None, True, True
+else:
+    with tb3.popover("Filters", use_container_width=True):
+        team_sel = st.multiselect("Team", sorted(teams_df["name"].dropna().unique()))
+        label_sel = st.multiselect("Label", list(LABELS))
+        industry_sel = st.multiselect("Industry (deals)", list(INDUSTRIES), format_func=cap)
+        use_dates = st.checkbox("Filter by as-of date")
+        date_range = None
+        if use_dates:
+            dr = st.date_input("As-of date range", value=(date(2020, 1, 1), date.today()))
+            if isinstance(dr, tuple) and len(dr) == 2:
+                date_range = dr
+        league_deals = st.checkbox("Include league-wide deals when filtering by team", value=True)
+        examples = st.checkbox("Show EXAMPLE rows", value=True)
+        st.checkbox("Show every column in tables", key="show_all_columns", help="Adds ids and dates back to the tables.")
+        st.caption("✅ Confirmed · 📰 Reported · ⚠️ ESTIMATE")
 if not IS_WEB and tb4.button("Reload", width="stretch", help="Rebuild from the CSV files in the data folder"):
     _report = load_all()
     read_table.clear()
@@ -2700,6 +2713,8 @@ if PAGE == "Whitespace":
     ws_sum = ws_category_summary(ws_grid, ws_league, data["athlete_deals"])
     _cov_path = DATA_DIR / "sponsor_coverage.csv"
     ws_cov = ws_coverage(_deals, data["teams"], pd.read_csv(_cov_path) if _cov_path.exists() else None)
+    _held = _deals[_deals["id"].isin(WEB_HOLD["deals"])] if IS_WEB else _deals.iloc[0:0]      # counted, but not named, on the public page
+    _held_names = set(_held["partner"])
     explain("Which sponsor categories each team has a partner in, built only from deals RISE can source. Use it to spot categories "
             "where few teams have a partner. Everything marked <b>none on record</b> is an <b>ESTIMATE</b>.")
     st.markdown(f'<div class="rise-est-banner"><span class="tag">ESTIMATE</span><span class="t">{WS_CAVEAT}</span></div>',
@@ -2727,7 +2742,8 @@ if PAGE == "Whitespace":
         cells = ""
         for c in cats:
             ps = ws_grid[(ws_grid["team_id"] == t["team_id"]) & (ws_grid["category"] == c)]["partners"].iloc[0]
-            cells += (f'<div class="c on" title="{_html.escape(", ".join(ps))}">{len(ps) if len(ps) > 1 else ""}</div>' if ps
+            _named = [x for x in ps if x not in _held_names]
+            cells += (f'<div class="c on" title="{_html.escape(", ".join(_named) or "Partner on record")}">{len(ps) if len(ps) > 1 else ""}</div>' if ps
                       else '<div class="c" title="None on record"></div>')
         body += (f'<div class="t">{badge(t["team_id"], t["team"], 22)} {t["team"]}</div>{cells}'
                  f'<div class="n">{t["deals_on_record"]} · {t["rating"]}</div>')
@@ -2736,17 +2752,22 @@ if PAGE == "Whitespace":
 
     st.markdown("#### One team in detail")
     w1, w2 = st.columns([1.3, 3])
-    pick = w1.selectbox("Team", list(ws_cov.sort_values("team")["team"]), key="ws_team")
+    _ws_teams = list(ws_cov.sort_values("team")["team"])
+    pick = w1.selectbox("Team", _ws_teams, key="ws_team",
+                        index=_ws_teams.index("Chicago Sky") if IS_WEB and "Chicago Sky" in _ws_teams else 0)
     crow = ws_cov[ws_cov["team"] == pick].iloc[0]
     w2.markdown(f'<div class="rise-explain"><b>Coverage: {crow["rating"]}.</b> RISE has {crow["deals_on_record"]} partner(s) on record for '
-                f'this team. {crow["why"]}</div>', unsafe_allow_html=True)
+                f'this team. ' + ("Partners still being verified are counted but not named on this page." if IS_WEB else crow["why"])
+                + '</div>', unsafe_allow_html=True)
     tv = ws_team_view(crow["team_id"], ws_grid, ws_sum)
-    tdeals = _deals[_deals["team_id"] == crow["team_id"]]
+    tdeals = _deals[(_deals["team_id"] == crow["team_id"]) & ~_deals["id"].isin(_held["id"])]
     none_cards, have_cards = "", ""
     for _, r in tv.iterrows():
         if r["n"]:
             links = " · ".join(f'<a href="{d["source_url"]}" target="_blank">{d["partner"]}</a> <span class="k">{d["deal_type"]}</span>'
                                for _, d in tdeals[tdeals["industry"] == r["category"]].drop_duplicates("partner").iterrows())
+            if not links:
+                links = "A partner is on record; the name is held back until it is verified."
             have_cards += (f'<div class="rise-item lab-Confirmed"><div class="t">{cap(r["category"])}</div><div class="w">{links}</div>'
                            f'<div class="m">{r["others_with"]} other team(s) also have a partner here</div></div>')
         else:
@@ -2763,11 +2784,14 @@ if PAGE == "Whitespace":
     if have_cards:
         st.markdown(f"**Partner on record ({int((tv['n'] > 0).sum())})**")
         st.markdown(f'<div class="rise-items">{have_cards}</div>', unsafe_allow_html=True)
-    export_button(ws_grid.assign(partners=ws_grid["partners"].map("; ".join)), "category_whitespace")
+    if not IS_WEB:
+        export_button(ws_grid.assign(partners=ws_grid["partners"].map("; ".join)), "category_whitespace")
 
 
 if PAGE == "Transactions":
     tx = view.get("transactions", pd.DataFrame())
+    if IS_WEB and not tx.empty:
+        tx = tx[~tx["id"].isin(WEB_HOLD["transactions"])]
     explain("Every WNBA ownership deal RISE can source: who bought, from whom, how much of the team, at what price, and whether it "
             "gave control. <b>Confirmed</b> means a party to the deal announced it. <b>Reported</b> means a named outlet reported a "
             "done or agreed deal. <b>Rumor</b> means outlets report talks, with nothing agreed. A blank means the detail was not published.")
@@ -2910,13 +2934,17 @@ def _short_n(v) -> str:
 
 
 if PAGE == "Renewal pack":
-    explain("One page a team can hand a sponsor at renewal time: crowds, TV audiences, fan interest and news coverage, each with its "
-            "source. It uses public numbers only. A team would add its own private figures (impressions, sales, hospitality) beside it.")
+    explain(("One page a team can hand a sponsor at renewal time. This public version shows crowds and national TV audiences, each with "
+             "its source." if IS_WEB else
+             "One page a team can hand a sponsor at renewal time: crowds, TV audiences, fan interest and news coverage, each with its source.")
+            + " It uses public numbers only. A team would add its own private figures (impressions, sales, hospitality) beside it.")
     r1, r2 = st.columns(2)
     rp_team = r1.selectbox("Team", sorted(data["teams"]["name"]), key="rp_team",
-                           index=sorted(data["teams"]["name"]).index("Indiana Fever") if "Indiana Fever" in set(data["teams"]["name"]) else 0)
+                           index=sorted(data["teams"]["name"]).index("Chicago Sky" if IS_WEB else "Indiana Fever")
+                           if {"Indiana Fever", "Chicago Sky"} <= set(data["teams"]["name"]) else 0)
     rp_tid = data["teams"][data["teams"]["name"] == rp_team].iloc[0]["id"]
-    rp_partners = sorted(data["deals"][data["deals"]["team_id"] == rp_tid]["partner"].unique())
+    _rp_deals = data["deals"][~data["deals"]["id"].isin(WEB_HOLD["deals"])] if IS_WEB else data["deals"]
+    rp_partners = sorted(_rp_deals[_rp_deals["team_id"] == rp_tid]["partner"].unique())
     rp_partner = r2.selectbox("Prepared for", ["No specific partner"] + rp_partners, key="rp_partner")
     _gpath = DATA_DIR / "games.csv"
     _games = pd.read_csv(_gpath, dtype={"date": str}) if _gpath.exists() else pd.DataFrame()
@@ -2924,7 +2952,11 @@ if PAGE == "Renewal pack":
     _edir = next((d for d in _edirs if (d / "fan_estimates.csv").exists() and (d / "fan_model_report.json").exists()), None)
     _est = pd.read_csv(_edir / "fan_estimates.csv") if _edir else None
     _mrep = json.loads((_edir / "fan_model_report.json").read_text()) if _edir else None
-    pack = renewal_pack(rp_tid, data, _games, news_tape(data["news_items"]) if not data["news_items"].empty else None, _est, _mrep)
+    if IS_WEB:      # the public page shows crowds and TV audiences only: no fan interest, no news, no players
+        pack = renewal_pack(rp_tid, {**data, "fan_interest": data["fan_interest"].iloc[0:0], "athletes": data["athletes"].iloc[0:0]}, _games)
+        pack["gate_prev"] = {}
+    else:
+        pack = renewal_pack(rp_tid, data, _games, news_tape(data["news_items"]) if not data["news_items"].empty else None, _est, _mrep)
     g, v, m, n = pack["gate"], pack["views"], pack["momentum"], pack["news"]
 
     st.markdown(f'<div class="rise-head"><div>{badge(rp_tid, rp_team, 64)}</div><div><div class="name">{rp_team}</div>'
@@ -2974,51 +3006,53 @@ if PAGE == "Renewal pack":
             f'<div class="m">{label_tier(x)} · <a href="{x["source_url"]}" target="_blank">source</a></div></div>'
             for _, x in pack["tv"].head(6).iterrows()) + '</div>', unsafe_allow_html=True)
 
-    st.markdown("#### Fan interest")
-    if not v:
-        st.info("No page-view history on record for this team.")
-    else:
-        chg = f', {100 * (v["avg_30"] / v["prev_30"] - 1):+.0f}% on the 30 days before' if v.get("prev_30") else ""
-        explain(f'People opened the team\'s Wikipedia page about <b>{v["avg_30"]:,.0f}</b> times a day over the 30 days to {v["through"]}{chg}. '
-                f'That ranks <b>{v["rank"]} of {v["of"]}</b> teams. Page views are a free, neutral measure of how many people are looking a team up.')
-        st.altair_chart(alt.Chart(v["series"].assign(day=pd.to_datetime(v["series"]["date"]))).mark_line(color="#e2b354").encode(
-            x=alt.X("day:T", title=None), y=alt.Y("value:Q", title="Wikipedia page views a day"),
-            tooltip=[alt.Tooltip("date:N"), alt.Tooltip("value:Q", format=",")]).properties(height=220), use_container_width=True)
-        st.caption(f'✅ Confirmed · Official · Wikimedia page-view counts · [source]({v["source_url"]})')
-    if m:
-        arrow = "about the same as" if abs(m["change_pct"]) < 3 else ("up on" if m["change_pct"] > 0 else "down on")
-        st.markdown(f'<div class="rise-est-banner"><span class="tag">ESTIMATE</span><span class="tag c{m["confidence"]}">Confidence: {m["confidence"]}</span>'
-                    f'<span class="t"><b>Fan momentum.</b> For the 7 days after {m["through"]}, RISE\'s model expects {m["low"]:,.0f} to {m["high"]:,.0f} '
-                    f'page views a day, {arrow} last week\'s {m["last"]:,.0f}. In testing, the model beat a simple guess in '
-                    f'{m["months_won"]} of {m["months"]} months. It is an estimate, not a promise.</span></div>', unsafe_allow_html=True)
+    if not IS_WEB:
+        st.markdown("#### Fan interest")
+        if not v:
+            st.info("No page-view history on record for this team.")
+        else:
+            chg = f', {100 * (v["avg_30"] / v["prev_30"] - 1):+.0f}% on the 30 days before' if v.get("prev_30") else ""
+            explain(f'People opened the team\'s Wikipedia page about <b>{v["avg_30"]:,.0f}</b> times a day over the 30 days to {v["through"]}{chg}. '
+                    f'That ranks <b>{v["rank"]} of {v["of"]}</b> teams. Page views are a free, neutral measure of how many people are looking a team up.')
+            st.altair_chart(alt.Chart(v["series"].assign(day=pd.to_datetime(v["series"]["date"]))).mark_line(color="#e2b354").encode(
+                x=alt.X("day:T", title=None), y=alt.Y("value:Q", title="Wikipedia page views a day"),
+                tooltip=[alt.Tooltip("date:N"), alt.Tooltip("value:Q", format=",")]).properties(height=220), use_container_width=True)
+            st.caption(f'✅ Confirmed · Official · Wikimedia page-view counts · [source]({v["source_url"]})')
+        if m:
+            arrow = "about the same as" if abs(m["change_pct"]) < 3 else ("up on" if m["change_pct"] > 0 else "down on")
+            st.markdown(f'<div class="rise-est-banner"><span class="tag">ESTIMATE</span><span class="tag c{m["confidence"]}">Confidence: {m["confidence"]}</span>'
+                        f'<span class="t"><b>Fan momentum.</b> For the 7 days after {m["through"]}, RISE\'s model expects {m["low"]:,.0f} to {m["high"]:,.0f} '
+                        f'page views a day, {arrow} last week\'s {m["last"]:,.0f}. In testing, the model beat a simple guess in '
+                        f'{m["months_won"]} of {m["months"]} months. It is an estimate, not a promise.</span></div>', unsafe_allow_html=True)
 
-    st.markdown("#### In the news")
-    if not n or not n["count"]:
-        st.info("No headlines naming this team in the last 90 days.")
-    else:
-        explain(f'<b>{n["count"]}</b> headlines named the team in the last 90 days, across {n["outlets"]} outlets. '
-                f'Business stories among them: <b>{n["business"]}</b>. RISE counts headlines only; it does not measure reach.')
-        if not n["top"].empty:
-            tape_cards(n["top"])
+        st.markdown("#### In the news")
+        if not n or not n["count"]:
+            st.info("No headlines naming this team in the last 90 days.")
+        else:
+            explain(f'<b>{n["count"]}</b> headlines named the team in the last 90 days, across {n["outlets"]} outlets. '
+                    f'Business stories among them: <b>{n["business"]}</b>. RISE counts headlines only; it does not measure reach.')
+            if not n["top"].empty:
+                tape_cards(n["top"])
 
-    if not pack["players"].empty:
-        st.markdown("#### Players")
-        st.markdown('<div class="rise-items">' + "".join(
-            f'<div class="rise-item"><div class="t">{x["name"]}</div><div class="f"><span class="k">Published followers</span> <b>{_short_n(x["social_followers"])}</b></div>'
-            f'<div class="m">{label_tier(x)} · <a href="{x["source_url"]}" target="_blank">source</a></div></div>'
-            for _, x in pack["players"].head(6).iterrows()) + '</div>', unsafe_allow_html=True)
+        if not pack["players"].empty:
+            st.markdown("#### Players")
+            st.markdown('<div class="rise-items">' + "".join(
+                f'<div class="rise-item"><div class="t">{x["name"]}</div><div class="f"><span class="k">Published followers</span> <b>{_short_n(x["social_followers"])}</b></div>'
+                f'<div class="m">{label_tier(x)} · <a href="{x["source_url"]}" target="_blank">source</a></div></div>'
+                for _, x in pack["players"].head(6).iterrows()) + '</div>', unsafe_allow_html=True)
 
     st.markdown("#### What this pack leaves out")
     st.caption("Anything only the team knows: impressions and reach for this partner's assets, ticket revenue, hospitality use, sales the "
                "partner made. RISE holds no private data. Local TV and streaming audiences are not published, so they are not here either.")
-    rp_report = renewal_to_report(pack, "" if rp_partner == "No specific partner" else rp_partner)
-    d1, d2 = st.columns(2)
-    try:
-        d1.download_button("Download the pack (one-page PDF)", reports.to_pdf(rp_report), file_name=f"rise-renewal-{rp_tid.lower()}.pdf",
-                           mime="application/pdf", key="rp_pdf")
-    except Exception as e:  # noqa: BLE001
-        d1.warning(f"The PDF could not be made: {e}")
-    d2.download_button("Download as text", reports.to_markdown(rp_report), file_name=f"rise-renewal-{rp_tid.lower()}.md", key="rp_md")
+    if not IS_WEB:
+        rp_report = renewal_to_report(pack, "" if rp_partner == "No specific partner" else rp_partner)
+        d1, d2 = st.columns(2)
+        try:
+            d1.download_button("Download the pack (one-page PDF)", reports.to_pdf(rp_report), file_name=f"rise-renewal-{rp_tid.lower()}.pdf",
+                               mime="application/pdf", key="rp_pdf")
+        except Exception as e:  # noqa: BLE001
+            d1.warning(f"The PDF could not be made: {e}")
+        d2.download_button("Download as text", reports.to_markdown(rp_report), file_name=f"rise-renewal-{rp_tid.lower()}.md", key="rp_md")
 
 
 if PAGE == "Trust":
@@ -3091,9 +3125,10 @@ if PAGE == "Trust":
     st.markdown('<div class="rise-items">'
                 f'<div class="rise-item"><div class="t">Revenue multiples</div><div class="w">{len(_mm)} multiples. {MULT_METHOD}</div>'
                 '<div class="m">⚠️ ESTIMATE · both inputs are an outlet’s published numbers</div></div>'
+                + ("" if IS_WEB else (
                 f'<div class="rise-item"><div class="t">Fan momentum</div><div class="w">A model’s range for next week’s page views, from page-view '
-                f'history and the game calendar. {fm}</div><div class="m">⚠️ ESTIMATE · always shown as a range</div></div>'
-                '<div class="rise-item"><div class="t">Category whitespace</div><div class="w">“None on record” means no public announcement was found, '
+                f'history and the game calendar. {fm}</div><div class="m">⚠️ ESTIMATE · always shown as a range</div></div>'))
+                + '<div class="rise-item"><div class="t">Category whitespace</div><div class="w">“None on record” means no public announcement was found, '
                 'not that a category is open. Each team carries a coverage rating.</div><div class="m">⚠️ ESTIMATE</div></div>'
                 '<div class="rise-item"><div class="t">Seats filled</div><div class="w">Average announced crowd ÷ published arena capacity.</div>'
                 '<div class="m">⚠️ ESTIMATE</div></div>'
