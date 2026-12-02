@@ -112,8 +112,10 @@ def ensure_db() -> None:
             st.stop()
 
 
-@st.cache_data(show_spinner=False)
-def read_table(name: str, _mtime: float) -> pd.DataFrame:
+@st.cache_data(show_spinner=False, max_entries=120)
+def read_table(name: str, mtime: float) -> pd.DataFrame:
+    # mtime is part of the cache key on purpose: the moment the database file is rebuilt (new headlines, a data update,
+    # the daily refresh), every page reads the new rows. No restart and no manual reload.
     with sqlite3.connect(DB_PATH) as conn:
         return pd.read_sql_query(f"SELECT * FROM {name}", conn)
 
@@ -1663,7 +1665,11 @@ def _live_strips() -> None:
         if news_ready():
             load_all()
             read_table.clear()
-    except Exception:  # noqa: BLE001  (offline must never break the page)
+            st.session_state["_fresh_news"] = True
+            st.rerun()                  # redraw the whole page, not just this strip, so every headline list is fresh
+    except Exception as _e:  # noqa: BLE001  (offline must never break the page)
+        if type(_e).__name__ in ("RerunException", "StopException"):
+            raise
         pass
     try:
         start_views_update()            # fetches missing days in the background, at most every 6 hours
@@ -1671,7 +1677,10 @@ def _live_strips() -> None:
         if views_ready():
             load_all()
             read_table.clear()
-    except Exception:  # noqa: BLE001
+            st.rerun()
+    except Exception as _e:  # noqa: BLE001
+        if type(_e).__name__ in ("RerunException", "StopException"):
+            raise
         pass
     with sqlite3.connect(DB_PATH) as conn:
         news = pd.read_sql_query("SELECT headline, date, category, source_url FROM news_items WHERE category != 'other' "
