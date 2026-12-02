@@ -89,11 +89,13 @@ def pull_calendars() -> None:
 
 
 if __name__ == "__main__":
-    say("START history pull")
+    only_calendars = "calendars" in sys.argv[1:]            # python3 scripts/backfill.py calendars  -> skip the page views
+    say("START history pull" + (" (calendars only)" if only_calendars else ""))
     try:
-        pull_pageviews()
+        if not only_calendars:
+            pull_pageviews()
         pull_calendars()
-        say("DONE. Next: retrain the model.")
+        say("DONE.")
     except Exception as e:  # noqa: BLE001
         say(f"STOPPED: {type(e).__name__}: {e}. Run the same command again to carry on from here.")
         raise

@@ -29,6 +29,7 @@ from rise.newsintel import GROUPS as TAPE_GROUPS, TAGS as TAPE_TAGS, Names as Ta
 from rise.sources import tier as source_tier
 from rise.whitespace import (CAVEAT as WS_CAVEAT, category_summary as ws_category_summary, coverage as ws_coverage,
                              league_partners as ws_league_partners, team_grid as ws_team_grid, team_view as ws_team_view)
+from rise.renewal import renewal_pack, to_report as renewal_to_report
 from rise.finance import METHOD as MULT_METHOD, deal_multiple, multiples as revenue_multiples
 import html as _html
 import hashlib
@@ -829,7 +830,7 @@ NAV = {
     "Athletes": ["Athletes", "Athlete profile", "Athlete deals", "Athlete value"],
     "Owners & value": ["Transactions", "Valuations", "Multiples", "Valuation gaps", "Owners", "Owner map", "Expansion"],
     "Deals": ["Deals", "Industries", "Whitespace"],
-    "Campaign tools": ["Planner", "Find sponsors", "Campaign results", "Brand fit", "Who to follow", "Reports"],
+    "Campaign tools": ["Planner", "Find sponsors", "Renewal pack", "Campaign results", "Brand fit", "Who to follow", "Reports"],
     "Data": ["Add or edit data", "Install update", "Sources", "Data checks"],
 }
 if IS_WEB:      # the shared web page is view-only: no data editing or update tools
@@ -851,6 +852,7 @@ PAGE_INFO = {
     "Athletes": ("All athletes", "Players on record, with their team and public follower counts."),
     "Athlete deals": ("Athlete deals", "Brand deals for individual players. A blank value means the price was not disclosed."),
     "Athlete value": ("Athlete value", ""),
+    "Renewal pack": ("Sponsor renewal pack", ""),
     "Whitespace": ("Category whitespace", ""),
     "Transactions": ("Ownership deals", ""),
     "Multiples": ("Revenue multiples", ""),
@@ -2871,6 +2873,122 @@ if PAGE == "Multiples":
                 for _, r in lg.sort_values("year", ascending=False).iterrows()) + '</div>'.replace("$", "&#36;"), unsafe_allow_html=True)
         st.caption("What is missing: profit. No outlet RISE can read publishes operating income per team, so RISE shows none.")
         export_button(mult, "revenue_multiples")
+
+
+def _short_n(v) -> str:
+    """3,310,000 -> 3.3M; 434,400 -> 434K; small numbers in full."""
+    v = float(v)
+    return f"{v / 1e6:.1f}M" if v >= 1e6 else (f"{v / 1e3:.0f}K" if v >= 1e4 else f"{v:,.0f}")
+
+
+if PAGE == "Renewal pack":
+    explain("One page a team can hand a sponsor at renewal time: crowds, TV audiences, fan interest and news coverage, each with its "
+            "source. It uses public numbers only. A team would add its own private figures (impressions, sales, hospitality) beside it.")
+    r1, r2 = st.columns(2)
+    rp_team = r1.selectbox("Team", sorted(data["teams"]["name"]), key="rp_team",
+                           index=sorted(data["teams"]["name"]).index("Indiana Fever") if "Indiana Fever" in set(data["teams"]["name"]) else 0)
+    rp_tid = data["teams"][data["teams"]["name"] == rp_team].iloc[0]["id"]
+    rp_partners = sorted(data["deals"][data["deals"]["team_id"] == rp_tid]["partner"].unique())
+    rp_partner = r2.selectbox("Prepared for", ["No specific partner"] + rp_partners, key="rp_partner")
+    _gpath = DATA_DIR / "games.csv"
+    _games = pd.read_csv(_gpath, dtype={"date": str}) if _gpath.exists() else pd.DataFrame()
+    _edirs = [Path.home() / "rise" / "data", DATA_DIR / "model"]
+    _edir = next((d for d in _edirs if (d / "fan_estimates.csv").exists() and (d / "fan_model_report.json").exists()), None)
+    _est = pd.read_csv(_edir / "fan_estimates.csv") if _edir else None
+    _mrep = json.loads((_edir / "fan_model_report.json").read_text()) if _edir else None
+    pack = renewal_pack(rp_tid, data, _games, news_tape(data["news_items"]) if not data["news_items"].empty else None, _est, _mrep)
+    g, v, m, n = pack["gate"], pack["views"], pack["momentum"], pack["news"]
+
+    st.markdown(f'<div class="rise-head"><div>{badge(rp_tid, rp_team, 64)}</div><div><div class="name">{rp_team}</div>'
+                f'<div class="meta">Sponsor renewal pack'
+                + (f' · prepared for <b>{rp_partner}</b>' if rp_partner != "No specific partner" else "")
+                + f' · {pack["prepared"]}</div></div></div>', unsafe_allow_html=True)
+    metric_row([("Average home crowd", f'{g["average"]:,.0f}' if g else None),
+                ("Seats filled (ESTIMATE)", f'{g["fill_pct"]:.0f}%' if g.get("fill_pct") else None),
+                ("Biggest TV audience", _short_n(pack["tv"]["avg_viewers"].iloc[0]) if not pack["tv"].empty else None),
+                ("Page views a day", f'{v["avg_30"]:,.0f}' if v else None),
+                ("Headlines, last 90 days", f'{n["count"]}' if n and n["count"] else None)])
+
+    if rp_partner != "No specific partner":
+        pd_ = data["deals"][(data["deals"]["team_id"] == rp_tid) & (data["deals"]["partner"] == rp_partner)].iloc[0]
+        since = f' since {pd_["start_date"][:7]}' if isinstance(pd_["start_date"], str) and pd_["start_date"] else ""
+        st.markdown(f'<div class="rise-items"><div class="rise-item lab-{pd_["label"]}"><div class="t">{rp_partner}</div>'
+                    f'<div class="p"><span class="rise-pill">{pd_["deal_type"]}</span> <span class="rise-pill">{pd_["industry"]}</span></div>'
+                    f'<div class="w">On record as a partner{since}. {pd_["note"] if isinstance(pd_["note"], str) else ""}</div>'
+                    f'<div class="m">{label_tier(pd_)} · <a href="{pd_["source_url"]}" target="_blank">source</a></div></div></div>'.replace("$", "&#36;"),
+                    unsafe_allow_html=True)
+
+    st.markdown("#### Crowds")
+    if not g:
+        st.info("No announced attendance on record for this team yet.")
+    else:
+        prev = pack["gate_prev"]
+        chg = f' That is {100 * (g["average"] / prev["average"] - 1):+.0f}% on {prev["season"]} (average {prev["average"]:,.0f}).' if prev else ""
+        fill = (f' About {g["fill_pct"]:.0f}% of the {g["capacity"]:,.0f} seats at {g["venue"]} were filled on a typical night '
+                f'(⚠️ ESTIMATE: average crowd ÷ <a href="{g["capacity_source"]}" target="_blank">published capacity</a>).') if g.get("fill_pct") else ""
+        explain(f'<b>{g["total"]:,}</b> people came to {g["games"]} regular-season home games in {g["season"]}, an average of '
+                f'<b>{g["average"]:,.0f}</b>.{chg} The biggest crowd was {g["biggest"]:,} on {g["biggest_date"]} against {g["biggest_opponent"]}.{fill}')
+        pg = g["per_game"].assign(game=lambda d: d["date"].str[5:] + " v " + d["opponent"])
+        st.altair_chart(alt.Chart(pg).mark_bar(color="#e2b354").encode(
+            x=alt.X("game:N", sort=list(pg["game"]), title=None, axis=alt.Axis(labelAngle=-60)),
+            y=alt.Y("attendance:Q", title="Announced attendance"), tooltip=["date", "opponent", alt.Tooltip("attendance:Q", format=",")])
+            .properties(height=260), use_container_width=True)
+        st.caption(f'📰 Reported · Reference · announced attendance as listed on the team\'s Wikipedia season page · [source]({g["source_url"]})')
+
+    st.markdown("#### On national TV")
+    if pack["tv"].empty:
+        st.info("No published TV audience on record for a game involving this team.")
+    else:
+        st.markdown('<div class="rise-items">' + "".join(
+            f'<div class="rise-item"><div class="t">{_short_n(x["avg_viewers"])} viewers</div><div class="w">{x["event"]} · {x["network"]}</div>'
+            f'<div class="m">{label_tier(x)} · <a href="{x["source_url"]}" target="_blank">source</a></div></div>'
+            for _, x in pack["tv"].head(6).iterrows()) + '</div>', unsafe_allow_html=True)
+
+    st.markdown("#### Fan interest")
+    if not v:
+        st.info("No page-view history on record for this team.")
+    else:
+        chg = f', {100 * (v["avg_30"] / v["prev_30"] - 1):+.0f}% on the 30 days before' if v.get("prev_30") else ""
+        explain(f'People opened the team\'s Wikipedia page about <b>{v["avg_30"]:,.0f}</b> times a day over the 30 days to {v["through"]}{chg}. '
+                f'That ranks <b>{v["rank"]} of {v["of"]}</b> teams. Page views are a free, neutral measure of how many people are looking a team up.')
+        st.altair_chart(alt.Chart(v["series"].assign(day=pd.to_datetime(v["series"]["date"]))).mark_line(color="#e2b354").encode(
+            x=alt.X("day:T", title=None), y=alt.Y("value:Q", title="Wikipedia page views a day"),
+            tooltip=[alt.Tooltip("date:N"), alt.Tooltip("value:Q", format=",")]).properties(height=220), use_container_width=True)
+        st.caption(f'✅ Confirmed · Official · Wikimedia page-view counts · [source]({v["source_url"]})')
+    if m:
+        arrow = "about the same as" if abs(m["change_pct"]) < 3 else ("up on" if m["change_pct"] > 0 else "down on")
+        st.markdown(f'<div class="rise-est-banner"><span class="tag">ESTIMATE</span><span class="tag c{m["confidence"]}">Confidence: {m["confidence"]}</span>'
+                    f'<span class="t"><b>Fan momentum.</b> For the 7 days after {m["through"]}, RISE\'s model expects {m["low"]:,.0f} to {m["high"]:,.0f} '
+                    f'page views a day, {arrow} last week\'s {m["last"]:,.0f}. In testing, the model beat a simple guess in '
+                    f'{m["months_won"]} of {m["months"]} months. It is an estimate, not a promise.</span></div>', unsafe_allow_html=True)
+
+    st.markdown("#### In the news")
+    if not n or not n["count"]:
+        st.info("No headlines naming this team in the last 90 days.")
+    else:
+        explain(f'<b>{n["count"]}</b> headlines named the team in the last 90 days, across {n["outlets"]} outlets. '
+                f'Business stories among them: <b>{n["business"]}</b>. RISE counts headlines only; it does not measure reach.')
+        if not n["top"].empty:
+            tape_cards(n["top"])
+
+    if not pack["players"].empty:
+        st.markdown("#### Players")
+        st.markdown('<div class="rise-items">' + "".join(
+            f'<div class="rise-item"><div class="t">{x["name"]}</div><div class="f"><span class="k">Published followers</span> <b>{_short_n(x["social_followers"])}</b></div>'
+            f'<div class="m">{label_tier(x)} · <a href="{x["source_url"]}" target="_blank">source</a></div></div>'
+            for _, x in pack["players"].head(6).iterrows()) + '</div>', unsafe_allow_html=True)
+
+    st.markdown("#### What this pack leaves out")
+    st.caption("Anything only the team knows: impressions and reach for this partner's assets, ticket revenue, hospitality use, sales the "
+               "partner made. RISE holds no private data. Local TV and streaming audiences are not published, so they are not here either.")
+    rp_report = renewal_to_report(pack, "" if rp_partner == "No specific partner" else rp_partner)
+    d1, d2 = st.columns(2)
+    try:
+        d1.download_button("Download the pack (one-page PDF)", reports.to_pdf(rp_report), file_name=f"rise-renewal-{rp_tid.lower()}.pdf",
+                           mime="application/pdf", key="rp_pdf")
+    except Exception as e:  # noqa: BLE001
+        d1.warning(f"The PDF could not be made: {e}")
+    d2.download_button("Download as text", reports.to_markdown(rp_report), file_name=f"rise-renewal-{rp_tid.lower()}.md", key="rp_md")
 
 
 if PAGE == "Estimates":

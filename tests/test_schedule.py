@@ -14,6 +14,9 @@ NEW = """{{WNBA game log start|Indiana Fever|pre-season=yes|end_year=2026}}
 | [[WNBA Commissioner's Cup|June 4]]
 | [[2026 Atlanta Dream season|Atlanta]]
 | [https://example.org W 83-71]
+| [[Caitlin Clark]] (24)
+| [[Gainbridge Fieldhouse]] <br> 17,274
+| 9-4
 {{WNBA game log end|IND}}"""
 OLD = """{{WNBA game log start|Indiana Fever|playoffs=yes|end_year=2016}}
 |- bgcolor="bbffbb"
@@ -23,14 +26,16 @@ OLD = """{{WNBA game log start|Indiana Fever|playoffs=yes|end_year=2016}}
 
 def test_new_layout():
     g = parse_games(NEW, 2026)
-    assert g == [{"date": "2026-04-25", "home_away": "away", "opponent": "New York", "phase": "preseason"},
-                 {"date": "2026-06-04", "home_away": "home", "opponent": "Atlanta", "phase": "regular season"}]
+    assert [(x["date"], x["home_away"], x["opponent"], x["phase"]) for x in g] == [
+        ("2026-04-25", "away", "New York", "preseason"), ("2026-06-04", "home", "Atlanta", "regular season")]
+    assert g[1]["venue"] == "Gainbridge Fieldhouse" and g[1]["attendance"] == 17274        # the gate is business data
+    assert g[0]["attendance"] == ""                                                        # not given: left blank
 
 
 def test_old_layout_and_no_scores_kept():
     g = parse_games(OLD, 2016)
-    assert g == [{"date": "2016-09-21", "home_away": "home", "opponent": "Phoenix", "phase": "playoffs"}]
-    assert "78" not in str(g)
+    assert [(x["date"], x["home_away"], x["opponent"], x["phase"]) for x in g] == [("2016-09-21", "home", "Phoenix", "playoffs")]
+    assert "78" not in str(g) and "89" not in str(g)                                       # the score is never kept
 
 
 def test_page_title_follows_franchise_names():

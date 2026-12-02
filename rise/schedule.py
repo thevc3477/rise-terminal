@@ -1,7 +1,7 @@
 """Game dates from Wikipedia's team season pages, through Wikimedia's official API.
 
-Only the calendar is taken: date, home or away, opponent and whether it was preseason, regular season or playoffs.
-Scores, player statistics and attendance on those pages are ignored on purpose: RISE holds no game stats.
+Only the calendar and the gate are taken: date, home or away, opponent, phase, arena and announced attendance.
+Attendance is business data. Scores and player statistics on those pages are ignored on purpose: RISE holds no game stats.
 Wikipedia text is CC BY-SA 4.0; every row links to the page it came from.
 """
 
@@ -18,7 +18,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 GAMES_CSV = ROOT / "data" / "games.csv"
-COLUMNS = ["id", "team_id", "team", "date", "home_away", "opponent", "phase", "as_of_date", "source_url", "source_date", "label", "note"]
+COLUMNS = ["id", "team_id", "team", "date", "home_away", "opponent", "phase", "venue", "attendance", "as_of_date", "source_url", "source_date", "label", "note"]
 API = "https://api.wikimedia.org/core/v1/wikipedia/en/page/"
 USER_AGENT = "RISE-prototype/0.1 (internal women's sports research; game calendar only)"
 MONTHS = {m: i for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August", "September",
@@ -65,8 +65,25 @@ def parse_games(wikitext: str, year: int) -> list[dict]:
                 d = date(year, MONTHS[m.group(1)], int(m.group(2)))
             except ValueError:
                 continue
-            out.append({"date": d.isoformat(), "home_away": "away" if away else "home", "opponent": name[:60], "phase": phase})
+            venue, crowd = _venue_and_crowd(cells[3:])
+            out.append({"date": d.isoformat(), "home_away": "away" if away else "home", "opponent": name[:60], "phase": phase,
+                        "venue": venue, "attendance": crowd})
     return out
+
+
+def _venue_and_crowd(cells: list) -> tuple:
+    """The arena and the announced crowd, from the cell written as 'Arena<br>17,274'. Attendance is business data.
+    Blank when the page does not give one; a number outside any real arena's range is treated as a typo and left blank."""
+    for c in cells:
+        m = re.search(r"^(.*?)<br\s*/?>\s*([\d][\d,\.]*)\s*$", c.strip(), flags=re.S)
+        if not m:
+            continue
+        venue = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", r"\1", m.group(1))
+        venue = re.sub(r"<[^>]+>|\{\{[^}]*\}\}|'{2,3}", "", venue).strip()[:80]
+        digits = re.sub(r"[,\.]", "", m.group(2))
+        n = int(digits) if digits.isdigit() else 0
+        return venue, (n if 300 <= n <= 30000 else "")
+    return "", ""
 
 
 def fetch_page(title: str, session=None, tries: int = 4) -> tuple[str, str]:
@@ -116,8 +133,8 @@ def update_games(years: list[int] = None, teams_path: Path = None, out_path: Pat
             pages += 1
             for g in games:
                 fresh.append({"id": f"G-{t['id']}-{g['date']}-{g['home_away'][0]}", "team_id": t["id"], "team": t["name"], **g,
-                              "as_of_date": today, "source_url": url, "source_date": today, "label": "Confirmed",
-                              "note": "Game calendar from Wikipedia (CC BY-SA 4.0). Date and opponent only; no scores or statistics."})
+                              "as_of_date": today, "source_url": url, "source_date": today, "label": "Reported",     # an encyclopedia, not the primary source
+                              "note": "Game calendar from Wikipedia (CC BY-SA 4.0): date, opponent, arena and announced attendance. No scores or player statistics."})
     # a page that could not be read this time keeps the rows it had before
     got = {(r["team_id"], r["date"][:4]) for r in fresh}
     kept = [r for r in old if (r["team_id"], r["date"][:4]) not in got]
