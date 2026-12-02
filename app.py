@@ -27,6 +27,8 @@ from rise.brief import to_markdown, to_pdf
 from rise.changes import changed_since, watch_hits
 from rise.newsintel import GROUPS as TAPE_GROUPS, TAGS as TAPE_TAGS, Names as TapeNames, enrich as enrich_news, money_moves, _usd as tape_usd
 from rise.sources import tier as source_tier
+from rise.whitespace import (CAVEAT as WS_CAVEAT, category_summary as ws_category_summary, coverage as ws_coverage,
+                             league_partners as ws_league_partners, team_grid as ws_team_grid, team_view as ws_team_view)
 from rise.finance import METHOD as MULT_METHOD, deal_multiple, multiples as revenue_multiples
 import html as _html
 import hashlib
@@ -762,6 +764,13 @@ a.rise-news:hover {border-color: #e2b354;}
 .rise-est .x {text-align: right; font-weight: 700; white-space: nowrap;}
 @media (max-width: 900px) {.rise-est {grid-template-columns: 1fr 1fr;}}
 .rise-item.lab-Rumor {border-left: 3px solid #ff9d94;} .rise-item.lab-Confirmed {border-left: 3px solid #7fe3a8;} .rise-item.lab-Reported {border-left: 3px solid #e2b354;}
+.rise-wsgrid {display: grid; gap: 4px; align-items: center; background: #445478; border: 1px solid #5a6c93; border-radius: 8px; padding: 1rem 1.2rem; margin: .3rem 0 .8rem; overflow-x: auto;}
+.rise-wsgrid .h {height: 7.5rem; position: relative;}
+.rise-wsgrid .h span {position: absolute; bottom: .3rem; left: 50%; transform-origin: left bottom; transform: rotate(-55deg); white-space: nowrap; font-size: .72rem; color: #b9d1f0; font-weight: 600;}
+.rise-wsgrid .t {font-size: .86rem; font-weight: 600; color: #ede5e0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.rise-wsgrid .c {height: 26px; border-radius: 5px; background: #2b3750; text-align: center; font-size: .72rem; font-weight: 700; line-height: 26px; color: #3a4a68;}
+.rise-wsgrid .c.on {background: #e2b354;}
+.rise-wsgrid .n {font-size: .72rem; color: #b9d1f0; text-align: right; white-space: nowrap;}
 .rise-items {display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: .7rem; margin: .3rem 0 .6rem;}
 .rise-item {background: #445478; border: 1px solid #5a6c93; border-radius: 8px; padding: .8rem 1rem;}
 .rise-item .t {font-weight: 700; color: #ede5e0; font-size: 1rem; line-height: 1.3;}
@@ -811,7 +820,7 @@ NAV = {
     "Teams": ["Teams", "Team profile", "Arenas", "Fan interest", "Estimates"],
     "Athletes": ["Athletes", "Athlete profile", "Athlete deals", "Athlete value"],
     "Owners & value": ["Transactions", "Valuations", "Multiples", "Valuation gaps", "Owners", "Owner map", "Expansion"],
-    "Deals": ["Deals", "Industries"],
+    "Deals": ["Deals", "Industries", "Whitespace"],
     "Campaign tools": ["Planner", "Find sponsors", "Campaign results", "Brand fit", "Who to follow", "Reports"],
     "Data": ["Add or edit data", "Install update", "Sources", "Data checks"],
 }
@@ -820,7 +829,7 @@ if IS_WEB:      # the shared web page is view-only: no data editing or update to
 MENU = {"": ["Home", "News", "Ask RISE"], "Explore": ["Teams", "Athletes", "Owners & value", "Deals"],
         "Plan": ["Campaign tools"], "Admin": ["Data"] if not IS_WEB else []}
 SECTION_OF = {n: sec for sec, names in NAV.items() for n in names}
-TAB_LABEL = {"Transactions": "Ownership deals", "Multiples": "Revenue multiples", "Who to follow": "Influencers", "Teams": "All teams", "Athletes": "All athletes", "Deals": "Team and league deals", "Planner": "Activation planner",
+TAB_LABEL = {"Whitespace": "Open categories", "Transactions": "Ownership deals", "Multiples": "Revenue multiples", "Who to follow": "Influencers", "Teams": "All teams", "Athletes": "All athletes", "Deals": "Team and league deals", "Planner": "Activation planner",
              "Activation": "Activation results", "Reports": "One-page reports", "Industries": "By industry"}
 # page title, and a one-line plain description (None = the page draws its own heading)
 PAGE_INFO = {
@@ -834,6 +843,7 @@ PAGE_INFO = {
     "Athletes": ("All athletes", "Players on record, with their team and public follower counts."),
     "Athlete deals": ("Athlete deals", "Brand deals for individual players. A blank value means the price was not disclosed."),
     "Athlete value": ("Athlete value", ""),
+    "Whitespace": ("Category whitespace", ""),
     "Transactions": ("Ownership deals", ""),
     "Multiples": ("Revenue multiples", ""),
     "Valuations": ("Team valuations", "What Sportico and Forbes say each team is worth, by year."),
@@ -2643,6 +2653,79 @@ def _bar_rows(df: pd.DataFrame, value_col: str, label, value_fmt, extra=None) ->
                 f'<div class="track"><div class="fill" style="width:{max(r[value_col] / top * 100, 1):.1f}%"></div></div>'
                 f'<div class="v">{value_fmt(r)}</div><div class="x">{extra(r) if extra else ""}</div></div>')
     return out.replace("$", "&#36;")
+
+
+if PAGE == "Whitespace":
+    _deals = data["deals"]
+    ws_grid = ws_team_grid(_deals, data["teams"])
+    ws_league = ws_league_partners(_deals)
+    ws_sum = ws_category_summary(ws_grid, ws_league, data["athlete_deals"])
+    _cov_path = DATA_DIR / "sponsor_coverage.csv"
+    ws_cov = ws_coverage(_deals, data["teams"], pd.read_csv(_cov_path) if _cov_path.exists() else None)
+    explain("Which sponsor categories each team has a partner in, built only from deals RISE can source. Use it to spot categories "
+            "where few teams have a partner. Everything marked <b>none on record</b> is an <b>ESTIMATE</b>.")
+    st.markdown(f'<div class="rise-est-banner"><span class="tag">ESTIMATE</span><span class="t">{WS_CAVEAT}</span></div>',
+                unsafe_allow_html=True)
+    n_teams = int(ws_sum["teams_total"].iloc[0])
+    st.markdown("#### Across the league")
+    st.caption(f"How many of the {n_teams} teams have a partner on record in each category. Shortest bars first.")
+    rows_html = ""
+    for _, r in ws_sum.iterrows():
+        _lp = [re.sub(r"\s*\(.*?\)", "", x) for x in r["league_partners"]]
+        lg = (f'<span class="rise-pill" title="{_html.escape(", ".join(r["league_partners"]))}">League: {_lp[0][:22]}'
+              + (f' +{len(_lp) - 1}' if len(_lp) > 1 else "") + '</span>') if _lp else ""
+        rows_html += (f'<div class="rise-rank"><div class="l">{cap(r["category"])}</div>'
+                      f'<div class="track"><div class="fill" style="width:{max(100 * r["teams_with"] / n_teams, 1):.1f}%"></div></div>'
+                      f'<div class="v">{r["teams_with"]} of {n_teams}</div><div class="x">{lg}</div></div>')
+    st.markdown(f'<div class="rise-panel wide">{rows_html}</div>', unsafe_allow_html=True)
+    st.caption("A league partner matters: league-wide deals can limit what a team may sell in the same category.")
+
+    st.markdown("#### Team by team")
+    st.caption("Gold = a partner on record (hover for the name). Dark = none on record. The number is how many partners RISE has for that team.")
+    cats = list(ws_sum.sort_values("teams_with", ascending=False)["category"])
+    head = "".join(f'<div class="h"><span>{cap(c)}</span></div>' for c in cats)
+    body = ""
+    for _, t in ws_cov.sort_values("deals_on_record", ascending=False).iterrows():
+        cells = ""
+        for c in cats:
+            ps = ws_grid[(ws_grid["team_id"] == t["team_id"]) & (ws_grid["category"] == c)]["partners"].iloc[0]
+            cells += (f'<div class="c on" title="{_html.escape(", ".join(ps))}">{len(ps) if len(ps) > 1 else ""}</div>' if ps
+                      else '<div class="c" title="None on record"></div>')
+        body += (f'<div class="t">{badge(t["team_id"], t["team"], 22)} {t["team"]}</div>{cells}'
+                 f'<div class="n">{t["deals_on_record"]} · {t["rating"]}</div>')
+    st.markdown(f'<div class="rise-wsgrid" style="grid-template-columns: 13rem repeat({len(cats)}, 1fr) 7rem">'
+                f'<div></div>{head}<div class="h"><span>On record · coverage</span></div>{body}</div>', unsafe_allow_html=True)
+
+    st.markdown("#### One team in detail")
+    w1, w2 = st.columns([1.3, 3])
+    pick = w1.selectbox("Team", list(ws_cov.sort_values("team")["team"]), key="ws_team")
+    crow = ws_cov[ws_cov["team"] == pick].iloc[0]
+    w2.markdown(f'<div class="rise-explain"><b>Coverage: {crow["rating"]}.</b> RISE has {crow["deals_on_record"]} partner(s) on record for '
+                f'this team. {crow["why"]}</div>', unsafe_allow_html=True)
+    tv = ws_team_view(crow["team_id"], ws_grid, ws_sum)
+    tdeals = _deals[_deals["team_id"] == crow["team_id"]]
+    none_cards, have_cards = "", ""
+    for _, r in tv.iterrows():
+        if r["n"]:
+            links = " · ".join(f'<a href="{d["source_url"]}" target="_blank">{d["partner"]}</a> <span class="k">{d["deal_type"]}</span>'
+                               for _, d in tdeals[tdeals["industry"] == r["category"]].drop_duplicates("partner").iterrows())
+            have_cards += (f'<div class="rise-item lab-Confirmed"><div class="t">{cap(r["category"])}</div><div class="w">{links}</div>'
+                           f'<div class="m">{r["others_with"]} other team(s) also have a partner here</div></div>')
+        else:
+            bits = [f'{r["others_with"]} other team(s) have a partner here' if r["others_with"] else "No team has a partner on record here"]
+            if r["league_partners"]:
+                bits.append("League partner: " + ", ".join(r["league_partners"][:3]))
+            ath = (f'<div class="w"><span class="k">Brands already working with WNBA athletes</span> {", ".join(r["athlete_only_brands"][:6])}</div>'
+                   if r["athlete_only_brands"] else "")
+            none_cards += (f'<div class="rise-item lab-Rumor"><div class="t">{cap(r["category"])}</div>'
+                           f'<div class="w">{". ".join(bits)}.</div>{ath}<div class="m">⚠️ ESTIMATE · none on record</div></div>')
+    if none_cards:
+        st.markdown(f"**None on record ({int((tv['n'] == 0).sum())})**")
+        st.markdown(f'<div class="rise-items">{none_cards}</div>', unsafe_allow_html=True)
+    if have_cards:
+        st.markdown(f"**Partner on record ({int((tv['n'] > 0).sum())})**")
+        st.markdown(f'<div class="rise-items">{have_cards}</div>', unsafe_allow_html=True)
+    export_button(ws_grid.assign(partners=ws_grid["partners"].map("; ".join)), "category_whitespace")
 
 
 if PAGE == "Transactions":

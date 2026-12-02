@@ -13,6 +13,7 @@ only when it is printed there. A note written by hand in the data always wins ov
 
 from __future__ import annotations
 
+import functools
 import html
 import re
 
@@ -115,8 +116,19 @@ def _norm(text: str) -> str:
     return html.unescape(text or "").replace("’", "'").replace("‘", "'")
 
 
+@functools.lru_cache(maxsize=None)
+def _word_re(word: str):
+    return re.compile(r"(?<![a-z0-9])" + re.escape(word) + r"s?(?![a-z0-9])")
+
+
+@functools.lru_cache(maxsize=None)
+def _name_re(name: str):
+    return re.compile(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?:'s)?(?![A-Za-z0-9])")
+
+
 def _has(h: str, word: str) -> bool:
-    return re.search(r"(?<![a-z0-9])" + re.escape(word) + r"s?(?![a-z0-9])", h) is not None
+    # compiled once and kept: with hundreds of words and names, compiling per headline was very slow
+    return _word_re(word).search(h) is not None
 
 
 def amounts(headline: str) -> list[float]:
@@ -197,7 +209,7 @@ class Names:
 
     @staticmethod
     def _in(headline: str, name: str) -> bool:
-        return re.search(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?:'s)?(?![A-Za-z0-9])", headline) is not None
+        return _name_re(name).search(headline) is not None
 
     def find(self, headline: str) -> dict:
         h = _norm(headline)
