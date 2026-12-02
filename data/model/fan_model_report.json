@@ -1,0 +1,43 @@
+{
+  "question": "Over the next 7 days, will this team or athlete be looked up more or less than in the last 7 days, and by how much?",
+  "label": "ESTIMATE",
+  "trained_on": "2026-12-02",
+  "data": {
+    "pages": 57,
+    "first_day": "2026-05-27",
+    "last_day": "2026-11-22",
+    "daily_counts": 10260,
+    "examples": 8322,
+    "test_examples": 4788,
+    "test_from": "2026-08-21",
+    "source": "Wikimedia Analytics API (public page-view counts)"
+  },
+  "models": {
+    "simple guess: same as last week": {
+      "typical_error_pct": 37.8,
+      "big_miss_pct": 175.2,
+      "direction_right_pct": 61.9,
+      "weeks_tested": 4788
+    },
+    "scikit-learn gradient boosting": {
+      "typical_error_pct": 42.2,
+      "big_miss_pct": 143.4,
+      "direction_right_pct": 60.1,
+      "weeks_tested": 4788
+    },
+    "LightGBM": {
+      "typical_error_pct": 43.1,
+      "big_miss_pct": 142.7,
+      "direction_right_pct": 60.0,
+      "weeks_tested": 4788
+    }
+  },
+  "chosen": "scikit-learn gradient boosting",
+  "beats_simple_guess": {
+    "typical_error": false,
+    "big_misses": true,
+    "direction": false
+  },
+  "confidence": "Low",
+  "range_80_log": 0.6726631182007135
+}

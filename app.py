@@ -29,6 +29,7 @@ from rise.newsintel import GROUPS as TAPE_GROUPS, TAGS as TAPE_TAGS, Names as Ta
 from rise.sources import tier as source_tier
 import html as _html
 import hashlib
+import json
 from urllib.parse import urlparse
 
 from rise.news import (build_matcher, categorize, fetch_news, is_stale as news_is_stale, last_fetch as news_last_fetch, load_feeds, mark_fetched,
@@ -743,6 +744,21 @@ a.rise-news:hover {border-color: #e2b354;}
 .rise-move:last-child {border-bottom: none;}
 .rise-move .n {color: #b9d1f0; font-weight: 700; padding-top: .35rem;}
 .rise-move .a {font-family: 'Playfair Display', serif; font-size: 1.7rem; font-weight: 700; color: #e2b354; line-height: 1.2;}
+.rise-est-banner {display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; background: #2b3750; border: 1px solid #e2b354; border-radius: 8px; padding: .7rem 1rem; margin: .4rem 0 .8rem;}
+.rise-est-banner .tag {font-size: .72rem; font-weight: 700; letter-spacing: .06em; padding: 3px 10px; border-radius: 4px; background: #e2b354; color: #3a4a68; white-space: nowrap;}
+.rise-est-banner .tag.cLow {background: #ff9d94;} .rise-est-banner .tag.cMedium {background: #edca85;} .rise-est-banner .tag.cHigh {background: #7fe3a8;}
+.rise-est-banner .t {font-size: .88rem; color: #ede5e0; flex: 1 1 24rem;}
+.rise-est {display: grid; grid-template-columns: 13rem 1fr 8rem 10rem 4.5rem; gap: 1rem; align-items: center; padding: .55rem 0; border-bottom: 1px solid #4d5f86;}
+.rise-est:last-child {border-bottom: none;}
+.rise-est .l {font-weight: 600; color: #ede5e0; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.rise-est .track {position: relative; height: 14px; background: #2b3750; border-radius: 7px;}
+.rise-est .rng {position: absolute; top: 0; height: 14px; background: #e2b354; opacity: .55; border-radius: 7px;}
+.rise-est .mid {position: absolute; top: -2px; width: 4px; height: 18px; background: #e2b354; border-radius: 2px;}
+.rise-est .last {position: absolute; top: -3px; width: 2px; height: 20px; background: #ede5e0;}
+.rise-est .v {text-align: right; font-weight: 700; color: #ede5e0; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: .9rem;}
+.rise-est .v span {display: block; font-weight: 400; font-size: .66rem; color: #b9d1f0;}
+.rise-est .x {text-align: right; font-weight: 700; white-space: nowrap;}
+@media (max-width: 900px) {.rise-est {grid-template-columns: 1fr 1fr;}}
 .rise-items {display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: .7rem; margin: .3rem 0 .6rem;}
 .rise-item {background: #445478; border: 1px solid #5a6c93; border-radius: 8px; padding: .8rem 1rem;}
 .rise-item .t {font-weight: 700; color: #ede5e0; font-size: 1rem; line-height: 1.3;}
@@ -789,7 +805,7 @@ NAV = {
     "Home": ["Dashboard"],
     "News": ["News"],
     "Ask RISE": ["Ask RISE"],
-    "Teams": ["Teams", "Team profile", "Arenas", "Fan interest"],
+    "Teams": ["Teams", "Team profile", "Arenas", "Fan interest", "Estimates"],
     "Athletes": ["Athletes", "Athlete profile", "Athlete deals", "Athlete value"],
     "Owners & value": ["Valuations", "Valuation gaps", "Owners", "Owner map", "Expansion"],
     "Deals": ["Deals", "Industries"],
@@ -811,6 +827,7 @@ PAGE_INFO = {
     "Teams": ("All teams", "Every team on record, with where it plays and when it started."),
     "Arenas": ("Arenas", "Where each team plays, who owns the building, and any naming partner."),
     "Fan interest": ("Fan interest", ""),
+    "Estimates": ("Fan interest estimates", ""),
     "Athletes": ("All athletes", "Players on record, with their team and public follower counts."),
     "Athlete deals": ("Athlete deals", "Brand deals for individual players. A blank value means the price was not disclosed."),
     "Athlete value": ("Athlete value", ""),
@@ -2621,6 +2638,83 @@ def _bar_rows(df: pd.DataFrame, value_col: str, label, value_fmt, extra=None) ->
                 f'<div class="track"><div class="fill" style="width:{max(r[value_col] / top * 100, 1):.1f}%"></div></div>'
                 f'<div class="v">{value_fmt(r)}</div><div class="x">{extra(r) if extra else ""}</div></div>')
     return out.replace("$", "&#36;")
+
+
+if PAGE == "Estimates":
+    _est_dirs = [Path.home() / "rise" / "data", DATA_DIR / "model"]
+    _est_dir = next((d for d in _est_dirs if (d / "fan_estimates.csv").exists() and (d / "fan_model_report.json").exists()), None)
+    if _est_dir is None:
+        st.info("No model estimates yet. They appear here after the model has been trained on this computer.")
+    else:
+        est = pd.read_csv(_est_dir / "fan_estimates.csv")
+        rep = json.loads((_est_dir / "fan_model_report.json").read_text())
+        conf = rep.get("confidence", "Low")
+        base = rep["models"]["simple guess: same as last week"]
+        mine = rep["models"][rep["chosen"]]
+        explain("<b>The question:</b> over the next 7 days, will this team or athlete be looked up on Wikipedia more or less than in the "
+                "last 7 days? A computer model answers from the page-view history alone. Every number on this page is an "
+                "<b>ESTIMATE</b>, never a fact.")
+        conf_text = {"Low": "In testing, the model did <b>not</b> beat the simple guess that next week will look like last week. "
+                            "Treat these as a rough indication only.",
+                     "Medium": "In testing, the model beat the simple guess on most measures, but not all.",
+                     "High": "In testing, the model beat the simple guess on every measure."}[conf]
+        st.markdown(f'<div class="rise-est-banner"><span class="tag">ESTIMATE</span><span class="tag c{conf}">Confidence: {conf}</span>'
+                    f'<span class="t">{conf_text}</span></div>', unsafe_allow_html=True)
+        e1, e2 = st.columns([1.2, 2.5])
+        kind = e1.radio("Show", ["Teams", "Athletes"], horizontal=True, key="est_kind")
+        order = e2.radio("Order by", ["Biggest expected rise", "Biggest expected fall", "Most looked up"], horizontal=True, key="est_order")
+        show_e = est[est["kind"] == ("team" if kind == "Teams" else "athlete")]
+        show_e = show_e.sort_values({"Biggest expected rise": "estimate_change_pct", "Biggest expected fall": "estimate_change_pct",
+                                     "Most looked up": "last_7_day_avg"}[order], ascending=order == "Biggest expected fall")
+        st.caption(f"Estimates for the 7 days after {est['data_through'].iloc[0]}. The gold bar is the model's range: in testing, "
+                   "4 out of 5 real results fell inside a range this wide. The white line is last week's daily average.")
+        top = float(show_e["estimate_high"].max()) or 1.0
+        rows_html = ""
+        for _, r in show_e.iterrows():
+            lo, hi, mid, last = (100 * r[c] / top for c in ("estimate_low", "estimate_high", "estimate_next_7_day_avg", "last_7_day_avg"))
+            chg = r["estimate_change_pct"]
+            arrow = "▲" if chg > 0 else "▼"
+            rows_html += (f'<div class="rise-est"><div class="l">{r["entity"]}</div>'
+                          f'<div class="track"><div class="rng" style="left:{lo:.1f}%;width:{max(hi - lo, 1):.1f}%"></div>'
+                          f'<div class="mid" style="left:{mid:.1f}%"></div><div class="last" style="left:{min(last, 100):.1f}%"></div></div>'
+                          f'<div class="v">{r["last_7_day_avg"]:,.0f}<span>last week, per day</span></div>'
+                          f'<div class="v">{r["estimate_low"]:,.0f} to {r["estimate_high"]:,.0f}<span>ESTIMATE, per day</span></div>'
+                          f'<div class="x" style="color:{"#7fe3a8" if chg > 0 else "#ff9d94"}">{arrow} {abs(chg):.0f}%</div></div>')
+        st.markdown(f'<div class="rise-panel">{rows_html}</div>', unsafe_allow_html=True)
+
+        st.markdown("#### How accurate is it?")
+        explain(f"The model was tested on {mine['weeks_tested']:,} past weeks it had not seen, starting {rep['data']['test_from']}. "
+                "It is compared with the simplest possible guess: next week will look like last week.")
+
+        def _acc(title, what, a, b, lower_is_better=True):
+            better = (b < a) if lower_is_better else (b > a)
+            return (f'<div class="rise-item"><div class="t">{title}</div><div class="w">{what}</div>'
+                    f'<div class="f"><span class="k">Simple guess</span> <b>{a:.0f}%</b> &nbsp;·&nbsp; <span class="k">Model</span> <b>{b:.0f}%</b></div>'
+                    f'<div class="m">{"✅ Model is better" if better else "⚠️ Model is not better"}</div></div>')
+        st.markdown('<div class="rise-items">'
+                    + _acc("Typical miss", "Half of all estimates were off by less than this.", base["typical_error_pct"], mine["typical_error_pct"])
+                    + _acc("Big misses", "One estimate in ten was off by more than this.", base["big_miss_pct"], mine["big_miss_pct"])
+                    + _acc("Direction right", "On weeks that moved 10% or more, how often up or down was called correctly. "
+                           "The simple guess here is always picking the more common direction.",
+                           base["direction_right_pct"], mine["direction_right_pct"], lower_is_better=False)
+                    + '</div>', unsafe_allow_html=True)
+
+        st.markdown("#### What it is built on")
+        d = rep["data"]
+        st.markdown(f'<div class="rise-items"><div class="rise-item"><div class="t">Data</div><div class="w">{d["daily_counts"]:,} daily page-view '
+                    f'counts for {d["pages"]} teams and athletes, {d["first_day"]} to {d["last_day"]}. Nothing else goes in: no game results, '
+                    f'no follower counts, no news.</div><div class="m">✅ Confirmed · Official · '
+                    f'<a href="https://wikimedia.org/api/rest_v1/" target="_blank">Wikimedia page-view API</a></div></div>'
+                    f'<div class="rise-item"><div class="t">Model</div><div class="w">{rep["chosen"]}, trained {rep["trained_on"]} and '
+                    f're-scored {est["scored_on"].iloc[0]}. It looks at the last 28 days of each page: the level, the trend, and how '
+                    f'recent the last spike was.</div><div class="m">⚠️ ESTIMATE · Confidence {conf}</div></div>'
+                    f'<div class="rise-item"><div class="t">What it cannot see</div><div class="w">Games, trades, injuries and news drive '
+                    f'most spikes, and none of them are in the model yet. It also has only one season of history. Both improve as more '
+                    f'data arrives each day.</div><div class="m">Confidence will only be raised when the test results earn it.</div></div></div>',
+                    unsafe_allow_html=True)
+        export_button(est, "fan_estimates")
+        st.caption("These are model estimates from public page-view counts. They are not facts, not forecasts of value, and not "
+                   "financial, investment, or legal advice.")
 
 
 if PAGE == "Fan interest":
