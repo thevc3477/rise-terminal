@@ -71,6 +71,7 @@ DISCLAIMER = ("Internal prototype. For information only. Not financial, investme
 IS_WEB = sys.platform == "emscripten" or os.environ.get("RISE_WEB") == "1"
 # ---- the public web page: a short, view-only snapshot. Updated by hand for now; a daily push will set this date later.
 WEB_LAST_UPDATED = "Dec 2, 2026"
+WEB_LIMITED = False      # True would cut the public page down to five summary pages and hold back the rows in WEB_HOLD
 # Rows held back from the public page until someone has checked them. They stay in RISE itself, labeled as they are.
 WEB_HOLD = {"deals": {"D-T-CHI-04", "D-T-CHI-05", "D-T-CHI-06", "D-T-CHI-08", "D-T-CHI-09"}, "transactions": {"TX-CHI-2023-1"}}
 
@@ -857,9 +858,9 @@ NAV = {
     "Campaign tools": ["Planner", "Find sponsors", "Renewal pack", "Events", "Campaign results", "Brand fit", "Who to follow", "Reports"],
     "Data": ["Add or edit data", "Install update", "Sources", "Data checks"],
 }
-if IS_WEB:      # the public web page shows five summary pages only: no news, no fan data, no editing tools
+if WEB_LIMITED:      # the public web page shows five summary pages only: no news, no fan data, no editing tools
     NAV = {"Home": ["Multiples", "Transactions", "Whitespace", "Renewal pack", "Trust"]}
-MENU = ({"": ["Home"]} if IS_WEB else
+MENU = ({"": ["Home"]} if WEB_LIMITED else
         {"": ["Home", "News", "Ask RISE"], "Explore": ["Teams", "Athletes", "Owners & value", "Deals"],
          "Plan": ["Campaign tools"], "Admin": ["Data"]})
 SECTION_OF = {n: sec for sec, names in NAV.items() for n in names}
@@ -958,12 +959,15 @@ search_options = ([f"Team · {n}" for n in sorted(data["teams"]["name"].dropna()
                   + [f"Athlete · {n}" for n in sorted(data["athletes"]["name"].dropna())]
                   + [f"Owner · {n}" for n in sorted(set(data["owners"]["owner_or_group"].dropna()))])
 tb2, tb3, tb4 = st.columns([6, 1, 1], vertical_alignment="center")
-if IS_WEB:
+if WEB_LIMITED:
     tb2.markdown(f'<div class="rise-explain" style="margin:0"><b>Public snapshot · Last updated {WEB_LAST_UPDATED}.</b> '
                  'Summary figures only. Every number carries a label and a link to its source.</div>', unsafe_allow_html=True)
 else:
     tb2.container(key="searchbar").selectbox("Search", search_options, index=None, key="global_search", on_change=_on_search,
                   placeholder="Search for a team, athlete or owner", label_visibility="collapsed")
+
+if IS_WEB:
+    st.caption(f"Public page · Last updated {WEB_LAST_UPDATED} · view only: nothing typed here is saved.")
 
 # ---- tabs for the pages inside this section
 if len(NAV[SECTION]) > 1:
@@ -975,7 +979,7 @@ if len(NAV[SECTION]) > 1:
 else:
     PAGE = NAV[SECTION][0]
 
-if IS_WEB:
+if WEB_LIMITED:
     team_sel, label_sel, industry_sel, date_range, league_deals, examples = [], [], [], None, True, True
 else:
     with tb3.popover("Filters", use_container_width=True):
@@ -2713,7 +2717,7 @@ if PAGE == "Whitespace":
     ws_sum = ws_category_summary(ws_grid, ws_league, data["athlete_deals"])
     _cov_path = DATA_DIR / "sponsor_coverage.csv"
     ws_cov = ws_coverage(_deals, data["teams"], pd.read_csv(_cov_path) if _cov_path.exists() else None)
-    _held = _deals[_deals["id"].isin(WEB_HOLD["deals"])] if IS_WEB else _deals.iloc[0:0]      # counted, but not named, on the public page
+    _held = _deals[_deals["id"].isin(WEB_HOLD["deals"])] if WEB_LIMITED else _deals.iloc[0:0]      # counted, but not named, on the public page
     _held_names = set(_held["partner"])
     explain("Which sponsor categories each team has a partner in, built only from deals RISE can source. Use it to spot categories "
             "where few teams have a partner. Everything marked <b>none on record</b> is an <b>ESTIMATE</b>.")
@@ -2757,7 +2761,7 @@ if PAGE == "Whitespace":
                         index=_ws_teams.index("Chicago Sky") if IS_WEB and "Chicago Sky" in _ws_teams else 0)
     crow = ws_cov[ws_cov["team"] == pick].iloc[0]
     w2.markdown(f'<div class="rise-explain"><b>Coverage: {crow["rating"]}.</b> RISE has {crow["deals_on_record"]} partner(s) on record for '
-                f'this team. ' + ("Partners still being verified are counted but not named on this page." if IS_WEB else crow["why"])
+                f'this team. ' + ("Partners still being verified are counted but not named on this page." if WEB_LIMITED else crow["why"])
                 + '</div>', unsafe_allow_html=True)
     tv = ws_team_view(crow["team_id"], ws_grid, ws_sum)
     tdeals = _deals[(_deals["team_id"] == crow["team_id"]) & ~_deals["id"].isin(_held["id"])]
@@ -2784,13 +2788,13 @@ if PAGE == "Whitespace":
     if have_cards:
         st.markdown(f"**Partner on record ({int((tv['n'] > 0).sum())})**")
         st.markdown(f'<div class="rise-items">{have_cards}</div>', unsafe_allow_html=True)
-    if not IS_WEB:
+    if not WEB_LIMITED:
         export_button(ws_grid.assign(partners=ws_grid["partners"].map("; ".join)), "category_whitespace")
 
 
 if PAGE == "Transactions":
     tx = view.get("transactions", pd.DataFrame())
-    if IS_WEB and not tx.empty:
+    if WEB_LIMITED and not tx.empty:
         tx = tx[~tx["id"].isin(WEB_HOLD["transactions"])]
     explain("Every WNBA ownership deal RISE can source: who bought, from whom, how much of the team, at what price, and whether it "
             "gave control. <b>Confirmed</b> means a party to the deal announced it. <b>Reported</b> means a named outlet reported a "
@@ -2935,7 +2939,7 @@ def _short_n(v) -> str:
 
 if PAGE == "Renewal pack":
     explain(("One page a team can hand a sponsor at renewal time. This public version shows crowds and national TV audiences, each with "
-             "its source." if IS_WEB else
+             "its source." if WEB_LIMITED else
              "One page a team can hand a sponsor at renewal time: crowds, TV audiences, fan interest and news coverage, each with its source.")
             + " It uses public numbers only. A team would add its own private figures (impressions, sales, hospitality) beside it.")
     r1, r2 = st.columns(2)
@@ -2943,7 +2947,7 @@ if PAGE == "Renewal pack":
                            index=sorted(data["teams"]["name"]).index("Chicago Sky" if IS_WEB else "Indiana Fever")
                            if {"Indiana Fever", "Chicago Sky"} <= set(data["teams"]["name"]) else 0)
     rp_tid = data["teams"][data["teams"]["name"] == rp_team].iloc[0]["id"]
-    _rp_deals = data["deals"][~data["deals"]["id"].isin(WEB_HOLD["deals"])] if IS_WEB else data["deals"]
+    _rp_deals = data["deals"][~data["deals"]["id"].isin(WEB_HOLD["deals"])] if WEB_LIMITED else data["deals"]
     rp_partners = sorted(_rp_deals[_rp_deals["team_id"] == rp_tid]["partner"].unique())
     rp_partner = r2.selectbox("Prepared for", ["No specific partner"] + rp_partners, key="rp_partner")
     _gpath = DATA_DIR / "games.csv"
@@ -2952,7 +2956,7 @@ if PAGE == "Renewal pack":
     _edir = next((d for d in _edirs if (d / "fan_estimates.csv").exists() and (d / "fan_model_report.json").exists()), None)
     _est = pd.read_csv(_edir / "fan_estimates.csv") if _edir else None
     _mrep = json.loads((_edir / "fan_model_report.json").read_text()) if _edir else None
-    if IS_WEB:      # the public page shows crowds and TV audiences only: no fan interest, no news, no players
+    if WEB_LIMITED:      # the public page shows crowds and TV audiences only: no fan interest, no news, no players
         pack = renewal_pack(rp_tid, {**data, "fan_interest": data["fan_interest"].iloc[0:0], "athletes": data["athletes"].iloc[0:0]}, _games)
         pack["gate_prev"] = {}
     else:
@@ -3006,7 +3010,7 @@ if PAGE == "Renewal pack":
             f'<div class="m">{label_tier(x)} · <a href="{x["source_url"]}" target="_blank">source</a></div></div>'
             for _, x in pack["tv"].head(6).iterrows()) + '</div>', unsafe_allow_html=True)
 
-    if not IS_WEB:
+    if not WEB_LIMITED:
         st.markdown("#### Fan interest")
         if not v:
             st.info("No page-view history on record for this team.")
@@ -3044,7 +3048,7 @@ if PAGE == "Renewal pack":
     st.markdown("#### What this pack leaves out")
     st.caption("Anything only the team knows: impressions and reach for this partner's assets, ticket revenue, hospitality use, sales the "
                "partner made. RISE holds no private data. Local TV and streaming audiences are not published, so they are not here either.")
-    if not IS_WEB:
+    if not WEB_LIMITED:
         rp_report = renewal_to_report(pack, "" if rp_partner == "No specific partner" else rp_partner)
         d1, d2 = st.columns(2)
         try:
@@ -3125,7 +3129,7 @@ if PAGE == "Trust":
     st.markdown('<div class="rise-items">'
                 f'<div class="rise-item"><div class="t">Revenue multiples</div><div class="w">{len(_mm)} multiples. {MULT_METHOD}</div>'
                 '<div class="m">⚠️ ESTIMATE · both inputs are an outlet’s published numbers</div></div>'
-                + ("" if IS_WEB else (
+                + ("" if WEB_LIMITED else (
                 f'<div class="rise-item"><div class="t">Fan momentum</div><div class="w">A model’s range for next week’s page views, from page-view '
                 f'history and the game calendar. {fm}</div><div class="m">⚠️ ESTIMATE · always shown as a range</div></div>'))
                 + '<div class="rise-item"><div class="t">Category whitespace</div><div class="w">“None on record” means no public announcement was found, '
@@ -3270,8 +3274,7 @@ if PAGE == "Estimates":
                     f'<span class="t">{conf_text}</span></div>', unsafe_allow_html=True)
         st.caption((f"Showing the model trained on this computer on {rep['trained_on']}, with data through {rep['data']['last_day']}."
                     if _live else
-                    f"Showing a saved snapshot (trained {rep['trained_on']}, data through {rep['data']['last_day']}). "
-                    "It is not updated daily; the live model runs on the RISE computer."))
+                    f"Model trained {rep['trained_on']}, with data through {rep['data']['last_day']}."))
         e1, e2 = st.columns([1.2, 2.5])
         kind = e1.radio("Show", ["Teams", "Athletes"], horizontal=True, key="est_kind")
         order = e2.radio("Order by", ["Biggest expected rise", "Biggest expected fall", "Most looked up"], horizontal=True, key="est_order")
